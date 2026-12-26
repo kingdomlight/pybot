@@ -22,7 +22,7 @@ import pkgutil
 from . import modules
 
 ARBITER = "arbiter"
-FALLBACK = "Hello!"
+FALLBACK = "你好！"
 
 
 def load_modules():
@@ -79,7 +79,7 @@ def _choose(text, memory, candidates):
     return 0
 
 
-def turn(text, memory):
+def _turn_english(text, memory):
     """One turn: {"reply", "module", "candidates"}. Updates memory in place."""
     for _, _, observe in _OBSERVERS:
         try:
@@ -114,6 +114,140 @@ def turn(text, memory):
         turns = memory["turns"] = []
     turns.append({"user": text, "bot": reply, "module": module})
     return {"reply": reply, "module": module, "candidates": candidates}
+
+
+def _record(text, memory, reply, module, candidates):
+    turns = memory.get("turns")
+    if not isinstance(turns, list):
+        turns = memory["turns"] = []
+    turns.append({"user": text, "bot": reply, "module": module})
+    return {"reply": reply, "module": module, "candidates": candidates}
+
+
+def _localize_english_result(result):
+    from . import chinese
+
+    result["reply"] = chinese.to_chinese(result.get("reply"), result.get("module"))
+    for candidate in result.get("candidates") or []:
+        candidate["reply"] = chinese.to_chinese(candidate.get("reply"), candidate.get("module"))
+    return result
+
+
+def turn(text, memory):
+    """Run the Chinese bridge, then localize all user-visible engine output."""
+    from . import chinese, chinese_chat
+
+    safety = chinese.urgent_reply(text)
+    if safety:
+        chinese_chat.remember(text, safety, memory, "chinese_safety")
+        return _record(text, memory, safety, "chinese_safety", [])
+    slot_request = chinese_chat.is_slot_request(text, memory)
+    compound_request = chinese_chat.is_compound_task_request(text, memory)
+    format_request = chinese_chat.is_format_request(text, memory)
+    active_skill_command = bool((memory.get("zh_chat") or {}).get("skill")) and chinese_chat.is_english_skill_command(text, memory) and not slot_request and not compound_request and not format_request
+    normalized = chinese._clean(text)
+    english_command = not chinese.is_chinese(normalized) and normalized in chinese._FROM_ENGLISH
+    if chinese.mostly_english(text) or active_skill_command or english_command:
+        if (memory.get("zh_chat") or {}).get("skill") and not slot_request and not compound_request and not format_request:
+            chat = chinese_chat.respond(text, memory)
+            if chat:
+                chinese_chat._state(memory)["last_user"] = str(text or "")
+                return _record(text, memory, chat, "chinese_chat", [])
+        mapped = chinese.from_english(text)
+        if not mapped and normalized != text:
+            mapped = chinese.from_english(normalized)
+        if mapped:
+            if slot_request or compound_request or format_request:
+                chat = chinese_chat.respond(mapped, memory)
+                if chat:
+                    chinese_chat._state(memory)["last_user"] = str(text or "")
+                    return _record(text, memory, chat, "chinese_chat", [])
+            direct = chinese.direct_reply(mapped, memory)
+            if direct:
+                chinese_chat.remember(text, direct, memory, "chinese")
+                return _record(text, memory, direct, "chinese", [])
+            chat = chinese_chat.respond(mapped, memory)
+            if chat:
+                chinese_chat._state(memory)["last_user"] = str(text or "")
+                return _record(text, memory, chat, "chinese_chat", [])
+        before = chinese.snapshot_facts(memory)
+        result = _turn_english(text, memory)
+        chinese.remember_english_fact_change(before, memory)
+        result = _localize_english_result(result)
+        chinese_chat.remember(text, result["reply"], memory, result.get("module"))
+        return result
+    if chinese_chat.is_direct_fact_followup(text, memory):
+        chat = chinese_chat.respond(text, memory)
+        if chat:
+            chinese_chat._state(memory)["last_user"] = str(text or "")
+            return _record(text, memory, chat, "chinese_chat", [])
+    if slot_request:
+        chat = chinese_chat.respond(text, memory)
+        if chat:
+            chinese_chat._state(memory)["last_user"] = str(text or "")
+            return _record(text, memory, chat, "chinese_chat", [])
+    if chinese_chat.is_compound_task_request(text, memory):
+        chat = chinese_chat.respond(text, memory)
+        if chat:
+            chinese_chat._state(memory)["last_user"] = str(text or "")
+            return _record(text, memory, chat, "chinese_chat", [])
+    if format_request:
+        chat = chinese_chat.respond(text, memory)
+        if chat:
+            chinese_chat._state(memory)["last_user"] = str(text or "")
+            return _record(text, memory, chat, "chinese_chat", [])
+    if chinese_chat.is_meta_request(text, memory):
+        chat = chinese_chat.respond(text, memory)
+        if chat:
+            chinese_chat._state(memory)["last_user"] = str(text or "")
+            return _record(text, memory, chat, "chinese_chat", [])
+    if chinese_chat.is_task_request(text, memory):
+        chat = chinese_chat.respond(text, memory)
+        if chat:
+            chinese_chat._state(memory)["last_user"] = str(text or "")
+            return _record(text, memory, chat, "chinese_chat", [])
+    direct = chinese.direct_reply(text, memory)
+    if direct:
+        if chinese_chat.is_guide_personalization(text, memory):
+            chat = chinese_chat.respond(text, memory)
+            if chat:
+                chinese_chat._state(memory)["last_user"] = str(text or "")
+                return _record(text, memory, chat, "chinese_chat", [])
+        state = chinese_chat._state(memory)
+        if chinese._clean(text) in ("你好", "您好", "嗨", "哈喽", "谢谢", "多谢", "再见", "拜拜", "换个话题", "先不聊了"):
+            state["previous_topic"] = state.get("topic") or ""
+            state["topic"] = ""
+            state["awaiting"] = ""
+            state["everyday_focus"] = ""
+            state["support"] = ""
+            state["support_detail"] = ""
+            state["support_topic"] = ""
+            state["scenario"] = ""
+            state["scenario_detail"] = ""
+            state["scenario_subtype"] = ""
+            state["quiz_hint"] = 0
+        if state.get("topic") == "safety":
+            state["topic"] = ""
+            state["awaiting"] = ""
+            state["mood"] = ""
+            state["scenario"] = ""
+        topic = chinese_chat._topic(chinese._clean(text))
+        if topic:
+            state["topic"] = topic
+        chinese_chat.remember(text, direct, memory, "chinese")
+        return _record(text, memory, direct, "chinese", [])
+    chat = chinese_chat.respond(text, memory)
+    if chat:
+        return _record(text, memory, chat, "chinese_chat", [])
+    english = chinese.to_english(text)
+    if english is None:
+        return _record(text, memory, chinese.unsupported_reply(), "chinese", [])
+    before = chinese.snapshot_facts(memory)
+    result = _turn_english(english, memory)
+    chinese.remember_english_fact_change(before, memory)
+    result = _localize_english_result(result)
+    chinese_chat.remember(text, result["reply"], memory, result.get("module"))
+    return result
 
 
 def reply(text, memory):

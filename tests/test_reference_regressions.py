@@ -55,7 +55,7 @@ class PlaceholderReferences(unittest.TestCase):
         self.assertEqual(memory["understood"].get("topic"), "cars")
         follow_up = runtime.turn("is it safe", memory)
         reply = follow_up["reply"].lower()
-        self.assertTrue(any(word in reply for word in ("brake", "car", "recovering", "stop driving")))
+        self.assertTrue(any(word in reply for word in ("刹车", "制动", "停车", "维修")))
         self.assertNotIn("cat", reply)
 
     def test_new_one_still_points_back_to_the_boiler(self):
@@ -63,8 +63,8 @@ class PlaceholderReferences(unittest.TestCase):
         runtime.turn("my boiler needs its yearly service", memory)
         result = runtime.turn("is it worth getting a new one", memory)
         self.assertEqual((memory["understood"].get("ref") or {}).get("it"), "boiler")
-        self.assertTrue(any(word in result["reply"].lower()
-                            for word in ("boiler", "gas", "pressure", "reset")))
+        self.assertTrue(any(word in result["reply"]
+                            for word in ("锅炉", "燃气", "压力", "复位", "维修")))
 
 
 if __name__ == "__main__":

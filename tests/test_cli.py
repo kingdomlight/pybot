@@ -62,14 +62,40 @@ def chat_output(typed, terminal=False, **options):
     return prompts, out.getvalue()
 
 
+class CLILocalization(unittest.TestCase):
+    def test_help_is_chinese(self):
+        result = run(["--help"])
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("用法：", result.stdout)
+        self.assertIn("选项：", result.stdout)
+        self.assertNotIn("选项:", result.stdout)
+        self.assertNotIn("usage:", result.stdout.lower())
+        self.assertNotIn("options:", result.stdout.lower())
+
+    def test_version_reports_current_engine_commit(self):
+        result = run(["--version"])
+        self.assertEqual(result.returncode, 0)
+        self.assertIn(pybot.SOURCE_COMMIT[:12], result.stdout)
+        self.assertNotIn("24cbc0439e07", result.stdout)
+
+    def test_argument_errors_are_chinese(self):
+        for args, expected in ((["--bad-option"], "无法识别的参数"), (["-s", "nope"], "需要整数")):
+            with self.subTest(args=args):
+                result = run(args)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("参数错误", result.stderr)
+                self.assertIn(expected, result.stderr)
+                self.assertNotIn("unrecognized arguments", result.stderr.lower())
+                self.assertNotIn("invalid int value", result.stderr.lower())
+
+
 class ChatOpening(unittest.TestCase):
     def test_the_chat_opens_with_the_name_in_ascii_art_then_what_pybot_is(self):
         _, lines = chat(["/exit"])
         logo = pybot.LOGO.split("\n")
         self.assertEqual(lines[:len(logo)], logo)
         self.assertEqual(lines[len(logo)], "")
-        self.assertEqual(lines[len(logo) + 1],
-                         "A chatbot written in plain Python. No weights, no training, just rules.")
+        self.assertEqual(lines[len(logo) + 1], pybot.TAGLINE)
         self.assertIn("/reset", lines[len(logo) + 2])
 
     def test_the_art_is_plain_ascii_and_fits_a_narrow_terminal(self):
@@ -84,32 +110,39 @@ class ChatOpening(unittest.TestCase):
 class ChatTurnsAreLabelled(unittest.TestCase):
     def test_the_prompt_is_user_and_every_reply_starts_with_pybot(self):
         prompts, lines = chat(["hello", "how do i descale a kettle", "/exit"])
-        self.assertEqual(prompts, ["user: "] * 3)
-        replies = [line for line in lines if line.startswith("pybot: ")]
+        self.assertEqual(prompts, [pybot.USER_PREFIX] * 3)
+        replies = [line for line in lines if line.startswith(pybot.BOT_PREFIX)]
         self.assertEqual(len(replies), 2)
         for reply in replies:
-            self.assertGreater(len(reply), len("pybot: "))
+            self.assertGreater(len(reply), len(pybot.BOT_PREFIX))
 
     def test_a_first_message_given_with_p_is_shown_as_the_users_turn(self):
         prompts, lines = chat(["/exit"], prompt="hello", interactive=True)
-        self.assertIn("user: hello", lines)
-        self.assertEqual(sum(line.startswith("pybot: ") for line in lines), 1)
-        self.assertEqual(prompts, ["user: "])
+        self.assertIn(pybot.USER_PREFIX + "hello", lines)
+        self.assertEqual(sum(line.startswith(pybot.BOT_PREFIX) for line in lines), 1)
+        self.assertEqual(prompts, [pybot.USER_PREFIX])
 
     def test_commands_and_empty_lines_get_no_reply(self):
         prompts, lines = chat(["", "/help", "/reset", "/exit"])
         self.assertEqual(len(prompts), 4)
-        self.assertFalse(any(line.startswith("pybot: ") for line in lines))
-        self.assertIn("New conversation.", lines)
+        self.assertFalse(any(line.startswith(pybot.BOT_PREFIX) for line in lines))
+        self.assertIn("新对话。", lines)
+
+    def test_chinese_command_aliases_work(self):
+        prompts, lines = chat(["你好", "/帮助", "/重置", "/退出"])
+        self.assertEqual(prompts, [pybot.USER_PREFIX] * 4)
+        self.assertIn("命令：", lines)
+        self.assertIn("新对话。", lines)
+        self.assertEqual(sum(line.startswith(pybot.BOT_PREFIX) for line in lines), 1)
 
     def test_the_chat_ends_when_input_ends(self):
         prompts, lines = chat(["hello"])
-        self.assertEqual(sum(line.startswith("pybot: ") for line in lines), 1)
+        self.assertEqual(sum(line.startswith(pybot.BOT_PREFIX) for line in lines), 1)
 
     def test_verbose_names_the_module_under_the_reply(self):
         _, lines = chat(["hello", "/exit"], verbose=True)
-        index = next(i for i, line in enumerate(lines) if line.startswith("pybot: "))
-        self.assertRegex(lines[index + 1], r"^\[module: \S+ \| \d+ ms\]$")
+        index = next(i for i, line in enumerate(lines) if line.startswith(pybot.BOT_PREFIX))
+        self.assertRegex(lines[index + 1], r"^\[模块：\S+ \| \d+ 毫秒\]$")
 
 
 class ResetClearsTheConversation(unittest.TestCase):
@@ -118,10 +151,10 @@ class ResetClearsTheConversation(unittest.TestCase):
         _, text = chat_output(["hello", "/reset", "/exit"], terminal=True)
         before, wipe, after = text.partition("\033[H\033[2J\033[3J")
         self.assertTrue(wipe)
-        self.assertIn("pybot: ", before)
+        self.assertIn(pybot.BOT_PREFIX, before)
         self.assertTrue(after.startswith(pybot.LOGO))
-        self.assertNotIn("pybot: ", after)
-        self.assertNotIn("New conversation.", text)
+        self.assertNotIn(pybot.BOT_PREFIX, after)
+        self.assertNotIn("新对话。", text)
 
     def test_reset_makes_pybot_forget_what_was_said(self):
         turns_remembered = []
@@ -137,7 +170,7 @@ class ResetClearsTheConversation(unittest.TestCase):
 
     def test_when_output_is_not_a_terminal_reset_prints_one_plain_line(self):
         _, text = chat_output(["hello", "/reset", "/exit"])
-        self.assertIn("New conversation.", text.splitlines())
+        self.assertIn("新对话。", text.splitlines())
         self.assertNotIn("\033", text)
 
 
@@ -147,7 +180,7 @@ class OneShotAndPipeStayPlain(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         lines = result.stdout.splitlines()
         self.assertEqual(len(lines), 1)
-        self.assertFalse(lines[0].startswith("pybot: "))
+        self.assertFalse(lines[0].startswith(pybot.BOT_PREFIX))
 
     def test_piped_input_matches_the_bots_own_loop(self):
         typed = "hello\nhow do i descale a kettle\nhow long does that take\n\nthanks\n"

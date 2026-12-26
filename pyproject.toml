@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pybot"
 version = "0.1.0"
-description = "PyBot: a chatbot written in plain Python by a swarm of agents. No weights, no training, just rules."
+description = "PyBot：用纯 Python 编写的规则型中文聊天机器人。无需模型，无需训练，只有规则。"
 readme = "README.md"
 requires-python = ">=3.8"
 license = {text = "Apache-2.0"}
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/huggingface/pybot"
+Repository = "https://github.com/kingdomlight/pybot"
 
 [project.scripts]
 pybot = "pybot:main"

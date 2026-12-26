@@ -1,34 +1,34 @@
-<p align="center"><img src="assets/banner.png" alt="PyBot: no weights, no training, just rules" width="100%"></p>
+<p align="center"><img src="assets/banner-zh.png" alt="PyBot：无需模型，无需训练，只有规则" width="100%"></p>
 
 <div align="center">
   <a href="https://huggingface.co/spaces/HuggingFaceSwarms/PyBot" target="_blank">
-    <img alt="Hugging Face Space: PyBot demo" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Demo-ffc107?color=ffc107&logoColor=white" />
+    <img alt="Hugging Face Space：PyBot 在线演示" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Demo-ffc107?color=ffc107&logoColor=white" />
   </a>
 </div>
 
-# PyBot: can Python be a chatbot?
+# PyBot：Python 能做一个聊天机器人吗？
 
-LLMs drive today’s chatbots and agents, but chatbots long predate them. Sixty years ago, [ELIZA](https://en.wikipedia.org/wiki/ELIZA) held conversations by matching patterns in what the user typed and answering with predefined templates. It could seem insightful, but its repertoire was narrow, and expanding it meant writing more rules by hand. How far could a rule-based chatbot go if a swarm of agents did that work instead?
+如今，大语言模型驱动着大量聊天机器人和智能体，但聊天机器人的历史远早于它们。六十多年前，[ELIZA](https://en.wikipedia.org/wiki/ELIZA) 通过匹配用户输入中的模式，并用预设模板回复来与人交谈。它有时显得很善解人意，但能力范围很窄，扩展能力意味着手工编写更多规则。如果让一群智能体来共同编写这些规则，纯规则聊天机器人究竟能走多远？
 
-We challenged a swarm of over 1,000 agents to build a chatbot entirely in Python: no weights, no training, just if-else branches, regex patterns and lookup tables. The agents wrote and evaluated over 5,000 versions, and the chatbot’s win rate on [SmolTalkBench](https://huggingface.co/datasets/HuggingFaceSwarms/SmolTalkBench), where an LLM judge compares each reply with a reference answer, climbed from 0% to 26%. That puts it on par with SmolLM-360M-Instruct, which just a few years ago was state of the art for models under 1B parameters.
+我们让超过 1000 个智能体完全用 Python 构建了一个聊天机器人：不使用模型权重，不进行训练，只有条件分支、正则表达式和查询表。智能体共编写并评估了 5000 多个版本。在 [SmolTalkBench](https://huggingface.co/datasets/HuggingFaceSwarms/SmolTalkBench) 上，大语言模型评委将机器人的回复与参考答案比较，PyBot 的胜率从 0% 提升到了 26%。这与 SmolLM-360M-Instruct 相当，而它在几年前还是 10 亿参数以下模型中的先进水平。
 
-![PyBot's win rate over the evaluated commits on a log scale: every commit as a dot and the best so far as a line, with three SmolLM baselines as dashed lines, and its lines of Python code in grey on the right axis](assets/progress.png)
+![PyBot 在各次评估提交上的胜率对数图：每个点代表一次提交，实线表示目前最佳结果，三条虚线表示 SmolLM 基线，右侧灰线表示 Python 代码行数](assets/progress-zh.png)
 
-The result is PyBot: around 640k lines of code that can answer everyday questions, backed by 550k lines of tests the agents wrote themselves.
+最终成果就是 PyBot：约 64 万行代码，可以回答大量日常问题，并有智能体自行编写的约 55 万行测试作为支撑。
 
-## Try it out
+## 使用方法
 
-Try PyBot in your terminal below, or in the browser on [Hugging Face](https://huggingface.co/spaces/HuggingFaceSwarms/PyBot), where each reply shows which of PyBot’s modules produced it.
+你可以在下面的终端中试用 PyBot，也可以在浏览器中访问 [Hugging Face](https://huggingface.co/spaces/HuggingFaceSwarms/PyBot)。在线演示会显示每条回复来自哪个 PyBot 模块。
 
-PyBot needs Python 3.8 or newer and nothing else: no packages to install and no model to download.
+PyBot 需要 Python 3.8 或更高版本，除此之外不需要安装任何依赖，也不需要下载模型。
 
 ```sh
-git clone https://github.com/huggingface/pybot
-cd pybot
+git clone https://github.com/kingdomlight/pybot pybot-zh
+cd pybot-zh
 python -m pybot
 ```
 
-That starts a chat in your terminal:
+启动后，终端中会显示这样的对话：
 
 ```text
     ____        ____        __
@@ -38,60 +38,136 @@ That starts a chat in your terminal:
 /_/    \__, /_____/\____/\__/
       /____/
 
-A chatbot written in plain Python. No weights, no training, just rules.
-Type a message and press Enter. /reset starts a new conversation, /exit quits.
+一个用纯 Python 编写的聊天机器人。无需模型，无需训练，只有规则。
+输入消息后按回车。/reset 开始新对话，/exit 退出。
 
-user: hi, i'm Sam
-pybot: Nice to meet you, Sam. What can I help with?
+你：你好
+机器人：你好！有什么可以帮你？
 
-user: my kettle is full of limescale, how do i get rid of it?
-pybot: Half fill the kettle with equal parts water and white vinegar, or a sachet of citric acid, boil it and leave it half an hour, then tip it out and boil fresh water twice before you use it again. In a hard-water area do it every couple of months: the scale forms because hard water leaves calcium behind as it boils, and a thick layer makes the kettle slow and puts a scum on the tea.
+你：我叫 Sam
+机器人：你好，Sam！很高兴认识你。
 
-user: how long does that take
-pybot: Half an hour.
+你：我住在北京
+机器人：好的，你住在北京。
 
-user: what's my name?
-pybot: You're Sam.
+你：我叫什么名字？
+机器人：你叫Sam。
 ```
 
-Type `/reset` to clear the screen and start a new conversation, and `/exit` to quit. PyBot takes a few seconds to start, because Python has about 640,000 lines of code to load, and about a second to reply.
+输入 `/reset` 或 `/重置` 可以清屏并开始新对话，输入 `/exit` 或 `/退出` 可以退出。PyBot 首次启动需要几秒钟，因为要加载约 64 万行 Python 代码；之后每条回复通常需要约一秒钟。
 
-To ask one question and exit, or to pipe messages in and get one reply per line:
+如果只想问一个问题然后退出，或者通过管道每次输入一行、每次得到一条回复，可以使用：
 
 ```sh
-python -m pybot -p "Why do onions make you cry?"
-echo "how long should i boil an egg" | python -m pybot
+python -m pybot -p "你好"
+printf "你好\n我叫小明\n" | python -m pybot
 ```
 
-| Option | What it does |
+| 选项 | 作用 |
 |---|---|
-| `-p TEXT`, `--prompt TEXT` | reply to this one message and exit |
-| `-i`, `--interactive` | with `-p`, keep chatting after the first reply |
-| `-s N`, `--seed N` | fix PyBot's choice of wording, to get the same replies again |
-| `-v`, `--verbose` | after each reply, show the module that produced it and the time it took |
+| `-p 文本`, `--prompt 文本` | 回复这条消息后退出 |
+| `-i`, `--interactive` | 配合 `-p`，在首次回复后继续聊天 |
+| `-s 数字`, `--seed 数字` | 固定随机种子，使回复可重复 |
+| `-v`, `--verbose` | 显示回复来自哪个模块以及耗时 |
 
-For a `pybot` command you can run from anywhere, install the clone with `pip install .`.
+如果希望在任意目录使用 `pybot` 命令，可以在项目根目录执行 `pip install .` 安装。
 
-## What is in this repository
+## 中文版当前进度
 
-| Path | What it holds |
+这是一个以中文界面为默认的离线桥接版本，保留原有英文规则引擎作为内部理解与知识检索后端，但用户可见回复统一经过中文收口。
+
+目前已经支持：
+
+- 全中文命令行界面，包括 `argparse` 用法、选项、参数错误、版本信息和详细模块名称。
+- 上下文中文对话状态机：识别情绪、话题、追问、话题切换、条件句、转折句和指代。
+- 常用问候、感谢、告别、能力介绍、天气、日期、时间、个人资料与生活知识。
+- 中文、中英混合、拼音和常见英文输入的中文意图映射；明确英文事实仍与中文记忆共享。
+- 英文引擎的常见回复、事实复述和高频知识回复中文转换；未覆盖内容返回中文说明，不再直接泄漏英文长句。
+- 生活场景上下文：家电、搬家、漏水、快递、银行卡、欠薪、论文、四级、留学、育儿、礼物和人情往来等。
+- 权益与安全场景：社保、加班费、辞退补偿、押金纠纷、网购售后、盗刷诈骗、航班变更、签证入境、宠物恢复和数码抢救。
+- 饮食安全记忆：过敏、乳糖不耐受、忌辣、素食、血糖和孕期饮食限制会参与食物饮品推荐与个人摘要。
+- 情绪与对话修正：倾听模式、否定语义、场景撤销、改口切换、指代和长对话话题隔离。
+- 网络口语理解：emo、破防、麻了、裂开、蚌埠住了、无语、服了、CPU烧了、酸了、慕了、磕到了、锁死了和 OMO 等。
+- 可玩技能：背诗、写代码示例、脑筋急转弯、成语接龙、猜数字、模拟面试、英语口语、冷知识、起名字、绕口令和可展开、可轮换的随机联想。
+- 创作表达：按主题写诗、写短故事、睡前故事、角色扮演、通俗解释、礼貌改写、广告语和书名生成。
+- 代码与语言：Python/JavaScript 常见算法与文件示例、运行结果与逐行解释；常用中英短语双向直译，未知句式明确说明边界。
+- 通识知识：自然现象、生物、物理化学、数学、法律政治、经济金融、计算机、音乐美术和文学等常见定义与原因解释；连续追问按“机制—例子—边界”逐步展开，不重复空泛提示。
+- 书影音推荐：图书、编程书、电影、电视剧和音乐的类型筛选、改口切换、轮换与推荐理由。
+- 日程与实体记忆：安排、改期、改时间、查询、取消和撤销日程；朋友/同事偏好、设备品牌纠正、孩子姓名年龄与代词回指。
+- 个人回忆与对话回顾：改住城市等事实更新后可联合回忆姓名、住址、职业、年龄和喜好；“我们之前聊了什么/小结一下”会概括最近话题与原话。
+- 日常分享回应：工作好消息、考试面试受挫、做梦、搬家、拿到驾照、健身、天气感受和生活小变化都能接住并继续追问。
+- 陪伴与闲聊：陪我聊聊、推荐、周末安排、关系事件、当日情绪、鼓励与夸奖都有自然回应；倾听和建议可以切换，知识问答支持提示、答案与连续出题，问候和感谢后会清理旧话题。
+- 对话修正与记忆边界：支持答非所问、缩短、展开、换说法、重复纠正、依据核实、决策分析与一周计划；区分当前会话和跨会话记忆，清空当前资料需要确认，模糊纠错不会擅自删除事实。
+- 任务请求与技能承接：陪我练、角色扮演、教学、模板、例句、步骤、清单、查错、反馈、目标拆解、计划、关键结果和优劣势分析；缺少对象时会询问用途，已有写作、代码、知识、旅行和计划上下文时继续执行，不重复泛化兜底。
+- 复合任务与顺序指令：支持“先查错再解释”“给三个方案并比较”“写代码并解释”“先给例子再给步骤”“推荐景点并安排路线”等多动作请求；会按顺序执行，材料不足时先追问，不把指令误当成主题或只完成第一项。
+- 输出格式与表达约束：支持表格、分点、一句话、字数、语气、受众、Markdown、JSON、CSV、统计指标、语言对照、代码注释、测试用例、复杂度和逐行解释；能在已有知识、代码、诗歌、计划或决策回答上重排，缺少主题或原文时明确追问。
+- 多轮信息补全：买手机、选电影、写邮件、旅行、学编程、减肥、租房、求职、健身和背单词会逐步收集预算、用途、城市、天数、基础、频率等条件；支持条件替换、最终推荐、计划交接和新话题清理。
+- 英文任务承接：上述多轮任务支持常见英文入口、please 等礼貌前缀、中英混合槽位值和英文改口，最终统一返回中文结果。
+- 非诊断心理健康支持：抑郁、焦虑、惊恐、强迫、社交焦虑、人格困扰、心理求助与情绪崩溃；紧急危险仍优先走安全路由。
+- 健康与安全：腹泻、牙疼、嗓子疼、口腔溃疡、烫伤、宠物抓伤、噎住窒息等常见问题提供安全建议；旧支持状态不会吞掉后续话题。
+- 急救与灾害：中风、严重过敏、哮喘发作、癫痫、心脏骤停、中暑、失温、地震洪水和常见外伤都有对应处置；强调立即呼叫急救、禁忌动作与否定语义不误报。
+- 生活办事与家居：身份证、居住证、医保、公积金、个税、快递退款、宽带移机，以及清洁、除味、管道和木地板保养等常见问题。
+- 家居故障排查：门锁、停电跳闸、水电燃气、家电、数码设备、网购售后、出行退改和宠物行为等提供具体步骤；插座冒火花、电线发热和闻到燃气味优先走安全路由。
+- 职场与关系沟通：任务过载、画饼、背锅、入职适应、异地恋、已读不回、谈钱边界和家庭沟通等场景。
+- 驾驶、健康与户外：车险、刮蹭、爆胎、低血糖、流鼻血、扭伤、驱虫、猫应激、高原反应和失温等安全建议。
+- 教育、法律与出行：考公考研、论文规范、劳动仲裁、欠条、消费投诉、签证材料、申根签和境外就医等办事信息。
+- 心理支持与自我理解：孤单、内耗、完美主义、讨好、拒绝、情绪波动和人生意义等低压力量化对话。
+- 生活兴趣与家庭礼俗：社保转移、年假、家电清洁、常见菜品、运动入门、音乐绘画、书影音、节日送礼和人生阶段转换。
+- 汽车房产、养老与权益：驾照年检、购车用车、买房装修、老人照护、保险理赔、知识产权、自由职业和职场沟通。
+- 状态表达理解：在校、实习、备考、创业、找工作、上班、待业、退休、订婚、有孩子、怀孕，以及考研、考公、留学、旅游、出差、会议、面试、培训、兼职、搬家、装修、带娃、住院、休养、戒烟和减肥等状态都有对应回复；“我在职、我在校、我在实习、我在备考、我在创业、我在家、我在考研、我在出差、我在装修、我在住院”等不会误记成住址。
+- 主题指南与聚焦追问：家居维修、邻里消费、升学职场、常见健康问题、运动与棋类入门、艺术科普、学习方法、人格反思和内容运营；支持完成、拒绝、害怕、没时间、信息不足和安全追问，连续“继续/然后呢/为什么”会逐步深入，并能按要求举例、说人话、简短、换说法和确认风险；“说重点、别绕了、还有吗、有依据吗、不是这个意思、我说的是……”等近似表达也会正确换题或清理旧状态，并适配零基础、时间、预算、学生和在职等条件。
+- 跨语言主题词：常见拼音问句，以及 MBTI、KPI、SWOT、SQ3R、Scrum、Switch、Steam 等缩写或平台名都能返回中文说明。
+- 日期与汇率：相对日期、星期、闰年、月份天数、春节与生日倒计时；汇率问题明确说明实时限制，并支持用户提供汇率计算。
+- 明确的中文安全提示，以及 UTF-8、GBK 和 ASCII 终端下的输入输出保护。
+
+当前仍在持续扩大中文知识与回复模板：复杂或低频问题可能返回中文的暂未覆盖提示。PyBot 是规则型聊天机器人，不提供医疗诊断、实时天气或紧急服务替代；后续会继续补充知识映射和低频表达，而不是直接重写全部英文语法规则。
+
+## 仓库结构
+
+| 路径 | 内容 |
 |---|---|
-| `bot/` | PyBot itself: 528 Python files and about 640,000 lines, exactly as the swarm wrote them |
-| `pybot.py` | the command line shown above. It contains no chatbot logic |
-| `tests/` | tests for the command line: `python -m unittest discover -s tests` |
-| `assets/` | the banner and the chart |
+| `bot/` | PyBot 本体：530 个 Python 文件，约 64 万行代码 |
+| `bot/chinese.py` | 中文桥接、英文意图映射、个人资料、日期计算和安全兜底 |
+| `bot/chinese_chat.py` | 中文上下文、生活场景、心理健康、倾听、修正与个人摘要 |
+| `pybot.py` | 中文命令行入口，不包含聊天机器人核心逻辑 |
+| `tests/` | 命令行、中文桥接、记忆、路由、数值和安全回归测试 |
+| `assets/` | 横幅和图表 |
 
-Every turn, each module in `bot/modules/` may propose a reply, and an arbiter (`bot/modules/arbiter.py`) picks the one you get. The modules build on four shared parts:
+每一轮对话中，`bot/modules/` 下的每个模块都可以提出一条回复，仲裁器 `bot/modules/arbiter.py` 会选出最终回复。这些模块建立在四个共享部分之上：
 
-| Part | Where | Lines |
+| 部分 | 路径 | 约代码行数 |
 |---|---|---:|
-| Understanding engine: what you typed and meant, with typos, chat-speak, the topic and what "it" refers to | `bot/understanding/` | 25,000 |
-| Memory store: what you and PyBot have said so far | `bot/memory/` | 109,000 |
-| Knowledge base: facts about the world, kept as data | `bot/knowledge/` | 317,000 |
-| Response composer: how a reply is phrased, and what to say when nothing fits | `bot/compose/` | 104,000 |
+| 理解引擎：识别用户输入和意图，处理错别字、聊天缩写、主题以及“它”的指代 | `bot/understanding/` | 25,000 |
+| 记忆存储：保存用户与 PyBot 之前说过的话 | `bot/memory/` | 109,000 |
+| 知识库：以数据形式保存世界知识 | `bot/knowledge/` | 317,000 |
+| 回复生成器：组织回复措辞，并在没有匹配内容时给出回应 | `bot/compose/` | 104,000 |
 
-The modules themselves are another 81,000 lines.
+模块自身另外包含约 8.1 万行代码。
 
-## License
+## 测试
 
-Apache License 2.0. See [LICENSE](LICENSE).
+中文版使用纯标准库 `unittest`，不需要安装测试依赖。完整回归（包含百万级审计）可运行：
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+大规模质量审计也可以单独运行：
+
+```sh
+python -m unittest tests.test_chinese_10k tests.test_chinese_long_dialogue tests.test_chinese_noisy_dialogue -v
+python -m unittest tests.test_chinese_100k -v
+python -m unittest tests.test_chinese_1m -v
+python -m unittest tests.test_chinese_safety_adversarial tests.test_chinese_knowledge tests.test_chinese_entity_memory -v
+python -m unittest tests.test_chinese_summary tests.test_chinese_life_support tests.test_chinese_mental_health tests.test_chinese_dates tests.test_chinese_rights_safety tests.test_chinese_slang tests.test_chinese_mixed_language tests.test_chinese_compound_facts tests.test_chinese_english_compound tests.test_chinese_dietary tests.test_chinese_food_recommendations tests.test_chinese_basic_chat_regressions tests.test_chinese_skills tests.test_chinese_smalltalk tests.test_chinese_creative -v
+python -m unittest tests.test_chinese_adversarial_fuzz -v
+python -m unittest tests.test_chinese_code tests.test_chinese_translation tests.test_chinese_entertainment tests.test_chinese_association tests.test_chinese_recall_recap tests.test_chinese_skill_state tests.test_chinese_weak_spots tests.test_chinese_tolerance tests.test_chinese_gap_matrix -v
+```
+
+其中 `tests.test_chinese_1m` 会实际执行约一百一十三万段唯一对话，并继续取样到唯一语句也达到一百万；通常需要约二十五到三十分钟，具体取决于设备。
+
+这些审计覆盖十万条常见对话（约三十万轮、近十万个唯一序列）、一百万条以上不同语句（至少一百万个唯一对话序列，并单独统计唯一语句数）、一万条基础对话、一千段长对话、五百段噪声长对话、两千项对抗安全用例、两千次固定种子模糊测试，以及知识、实体记忆、个人摘要、对话回顾、生活场景、心理健康、固定日期边界、拼音映射、短语库双向往返、代码示例执行、推荐状态隔离和随机联想展开。
+
+## 许可证
+
+Apache License 2.0，详见 [LICENSE](LICENSE)。

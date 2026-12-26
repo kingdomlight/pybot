@@ -79,7 +79,7 @@ class MemoryRegressions(unittest.TestCase):
         self.say("my other son is 5")
         self.say("my other son is allergic to peanuts")
         reply = self.say("what is my other son allergic to")["reply"]
-        self.assertIn("peanut", reply.lower())
+        self.assertIn("花生", reply)
         self.assertEqual([entry.get("who") for entry in self.memory["others"]],
                          ["son", "other son"])
     def test_equivalent_other_relative_descriptors_recall_the_same_person(self):
