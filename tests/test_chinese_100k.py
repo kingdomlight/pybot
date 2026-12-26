@@ -10,6 +10,9 @@ except ImportError:
 from bot import runtime
 
 
+VARIANT_COUNT = 512
+
+
 def _variant(text, mask):
     if mask & 1:
         text = "💬" + text + "🙋"
@@ -25,6 +28,10 @@ def _variant(text, mask):
         text += "呀"
     if mask & 64:
         text = "嗯，" + text
+    if mask & 128:
+        text += "呢"
+    if mask & 256:
+        text += "啊"
     return text
 
 

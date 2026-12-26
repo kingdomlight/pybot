@@ -33,12 +33,12 @@ class ChineseMillionDialogues(unittest.TestCase):
 
         candidate = 0
         dialogue_count = 0
-        max_candidates = len(pool) * 128
+        max_candidates = len(pool) * audit.VARIANT_COUNT
         while dialogue_count < 1_000_000 or len(utterances) < 1_000_000:
             if candidate >= max_candidates:
                 break
-            variant = candidate % 128
-            base_turns, expected, builder_name = pool[(candidate // 128) % len(pool)]
+            variant = candidate % audit.VARIANT_COUNT
+            base_turns, expected, builder_name = pool[(candidate // audit.VARIANT_COUNT) % len(pool)]
             candidate += 1
             turns = tuple(audit._variant(text, variant) for text in base_turns)
             signature = hashlib.blake2b("\x1f".join(turns).encode("utf-8"), digest_size=16).digest()
