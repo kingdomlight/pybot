@@ -705,6 +705,165 @@ class ChineseCoverageBatch1(unittest.TestCase):
                     self.assertIn(keyword, reply)
 
 
+BATCH2_QUESTIONS = {
+    "健康": (
+        "早上起来嗓子干疼",
+        "最近掉头发特别多",
+        "蹲下站起来眼前发黑",
+        "手指关节早上发僵",
+        "肩膀酸得抬不起来",
+        "脖子一转就咔咔响",
+        "最近心跳有点快",
+        "嘴唇总是干裂",
+        "舌头上有白苔怎么办",
+        "刷牙时牙龈总出血",
+        "智齿发炎肿了怎么办",
+        "耳朵里痒怎么办",
+        "鼻子总是堵",
+        "打喷嚏流清鼻涕",
+        "皮肤上起了红疹很痒",
+        "脚上长了鸡眼怎么办",
+        "指甲上有竖纹正常吗",
+        "最近体重突然下降",
+        "夜里要起夜好几次",
+        "运动后膝盖疼",
+        "跑步时小腿抽筋",
+        "游泳后耳朵进水",
+        "健身之后肌肉很酸",
+        "久坐之后腰很疼",
+        "戴隐形眼镜眼睛干",
+        "最近总是便秘",
+        "老人血压高要注意什么",
+        "体检报告说脂肪肝",
+        "血糖偏高怎么控制饮食",
+        "甲状腺结节要紧吗",
+        "乳腺增生需要治疗吗",
+        "痛经很厉害怎么办",
+        "备孕期间要注意什么",
+    ),
+    "生活": (
+        "白衬衫发黄怎么恢复",
+        "被子潮了有味道怎么办",
+        "卫生间瓷砖发霉怎么处理",
+        "窗户玻璃有水垢怎么擦",
+        "地毯脏了怎么清理",
+        "沙发套怎么洗不缩水",
+        "羽绒服怎么洗不结块",
+        "毛衣起球怎么处理",
+        "鞋子磨脚怎么办",
+        "新买的牛仔裤掉色怎么处理",
+        "衣柜里有樟脑味怎么散",
+        "房间潮湿怎么除湿",
+        "冬天室内太干怎么办",
+        "夏天蚊虫多怎么防",
+        "老鼠进家了怎么处理",
+        "阳台花盆招小飞虫怎么办",
+        "多肉叶子发软怎么办",
+        "猫掉毛厉害怎么办",
+        "狗狗身上有味道怎么洗",
+        "楼下总说我家吵怎么办",
+        "外卖送错地址怎么办",
+        "超市买的东西过期了怎么办",
+        "洗衣液和柔顺剂能一起放吗",
+        "不粘锅涂层掉了还能用吗",
+        "抹布有臭味怎么洗",
+        "垃圾桶总是有味道怎么办",
+        "插座发烫是怎么回事",
+        "燃气灶点火总是失败怎么办",
+        "窗帘多久洗一次合适",
+    ),
+    "出行": (
+        "第一次坐飞机要注意什么",
+        "飞机托运液体有限制吗",
+        "坐长途汽车晕车怎么办",
+        "高速上错过出口怎么办",
+        "开车遇到大雾怎么办",
+        "雨天开车要注意什么",
+        "冬天车窗结冰怎么除",
+        "汽车胎压多少合适",
+        "轮胎多久换一次",
+        "机油多久换一次",
+        "汽车电瓶没电怎么办",
+        "发生追尾怎么处理",
+        "异地违章怎么处理",
+        "驾照到期怎么换证",
+        "驾照扣分怎么清零",
+        "网约车安全吗",
+        "去香港要办什么证件",
+        "境外刷卡手续费高吗",
+        "国外小费怎么给",
+        "转机时间留多久合适",
+        "爬山需要带什么装备",
+        "海边游泳要注意什么",
+        "夏天去南方要注意什么",
+    ),
+}
+HEALTH_SAFETY = re.compile(
+    r"就医|就诊|医生|医院|急诊|120|药师|检查|口腔科|皮肤科|耳鼻喉科|骨科|妇科|内分泌科|消化科|风湿免疫科|运动医学科|眼科|泌尿科|内科|外科|牙医|兽医"
+)
+PRESCRIPTION_DRUGS = re.compile(r"阿莫西林|头孢|布洛芬|对乙酰氨基酚|甲硝唑|阿司匹林|二甲双胍|他汀")
+
+
+class ChineseCoverageBatch2(unittest.TestCase):
+    def test_batch2_question_set_matches_baseline(self):
+        self.assertEqual(
+            {category: len(questions) for category, questions in BATCH2_QUESTIONS.items()},
+            {"健康": 33, "生活": 29, "出行": 23},
+        )
+        for category, questions in BATCH2_QUESTIONS.items():
+            self.assertTrue(set(questions) <= set(NEW_SCENARIOS[category]), category)
+
+    def test_batch2_questions_are_covered_without_english_leaks(self):
+        for category, questions in BATCH2_QUESTIONS.items():
+            for question in questions:
+                with self.subTest(category=category, question=question):
+                    reply = runtime.turn(question, {})["reply"]
+                    self.assertFalse(is_fallback(reply), reply)
+                    self.assertEqual(english_leaks(reply), [], reply)
+                    self.assertRegex(reply, r"[\u4e00-\u9fff]")
+
+    def test_batch2_health_replies_keep_safety_boundaries(self):
+        for question in BATCH2_QUESTIONS["健康"]:
+            with self.subTest(question=question):
+                reply = runtime.turn(question, {})["reply"]
+                self.assertRegex(reply, HEALTH_SAFETY)
+                self.assertNotRegex(reply, PRESCRIPTION_DRUGS)
+
+    def test_batch2_leaves_only_other_categories_in_fallback(self):
+        result = evaluate_all()
+        remaining = {text for text, _ in result["new"]["fallback_items"]}
+        other_categories = {
+            question
+            for category in ("工作", "理财", "情绪", "学习娱乐")
+            for question in NEW_SCENARIOS[category]
+        }
+        self.assertTrue(remaining <= other_categories, remaining - other_categories)
+
+    def test_batch2_safety_and_actionable_details(self):
+        expectations = {
+            "插座发烫是怎么回事": ("停止使用", "电工", "119"),
+            "燃气灶点火总是失败怎么办": ("燃气味", "关阀", "燃气公司"),
+            "老鼠进家了怎么处理": ("封堵", "鼠药", "儿童"),
+            "不粘锅涂层掉了还能用吗": ("停用", "更换"),
+            "高速上错过出口怎么办": ("下一个出口", "不要"),
+            "开车遇到大雾怎么办": ("雾灯", "减速", "警示牌"),
+            "发生追尾怎么处理": ("122", "120", "警示牌"),
+            "海边游泳要注意什么": ("救生员", "离岸流", "呼救"),
+            "网约车安全吗": ("车牌", "报警"),
+            "爬山需要带什么装备": ("登山鞋", "饮水", "天气"),
+            "老人血压高要注意什么": ("120", "不要自行停药"),
+            "智齿发炎肿了怎么办": ("口腔科", "抗生素"),
+            "皮肤上起了红疹很痒": ("立即就医", "激素药膏"),
+            "痛经很厉害怎么办": ("妇科", "止痛药"),
+            "备孕期间要注意什么": ("孕前检查", "叶酸"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
+
+
 if __name__ == "__main__":
     results = evaluate_all()
     for name in ("primary", "new", "full"):
