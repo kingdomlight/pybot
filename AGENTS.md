@@ -19,6 +19,6 @@
 - 完整回归：`python -m unittest discover -s tests`（含 1m 审计，约 25–90 分钟，单独跑，不要放进快速回归）。
 - 不提交 `.idea/`、`*.log`、`build/`、`.venv/`、`__pycache__/`、`*.egg-info/`。
 
-## 已知问题
+## 覆盖率审计
 
-- `tests.test_chinese_1m` 的动态拼音变体审计曾失败：唯一语句 974,508 < 1,000,000，需要扩充变体/语料生成。
+- `tests/test_chinese_coverage.py`：主口径 687 条（gap matrix `PHRASES` 187 条 + 500 条新场景问句），full 2,310 条作诊断；明确的英语练习提示单独统计为 `english_practice`，不计入英文泄漏，其余英文仍按 `ALLOWED_ENGLISH` 判定。

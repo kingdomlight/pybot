@@ -572,18 +572,36 @@ def is_fallback(reply):
     return any(marker in reply for marker in FALLBACK_MARKERS)
 
 
+ENGLISH_PRACTICE_PREFIX = "英语口语练习："
+ENGLISH_PRACTICE_REQUEST = re.compile(
+    r"练英语|英语口语|口语练习|陪我练英语|纠正发音|英语对话|用英语聊|英语陪练"
+)
+
+
 def english_leaks(reply):
     words = {word.lower() for word in re.findall(r"[A-Za-z]+", reply)}
     return sorted(words - base.ALLOWED_ENGLISH)
 
 
+def is_english_practice(text, reply):
+    if reply.startswith(ENGLISH_PRACTICE_PREFIX):
+        return True
+    if not ENGLISH_PRACTICE_REQUEST.search(str(text or "")):
+        return False
+    return bool(re.search(r"[A-Za-z]+(?:\s+[A-Za-z]+){2,}", reply))
+
+
 def evaluate(items):
     fallback_items = []
     leak_items = []
+    practice_items = []
     for text in items:
         reply = runtime.turn(text, {})["reply"]
         if is_fallback(reply):
             fallback_items.append((text, reply))
+        if is_english_practice(text, reply):
+            practice_items.append((text, reply))
+            continue
         leaked = english_leaks(reply)
         if leaked:
             leak_items.append((text, reply, leaked))
@@ -594,8 +612,10 @@ def evaluate(items):
         "fallback": len(fallback_items),
         "coverage": coverage,
         "english_leaks": len(leak_items),
+        "english_practice": len(practice_items),
         "fallback_items": fallback_items,
         "leak_items": leak_items,
+        "practice_items": practice_items,
     }
 
 
@@ -622,13 +642,13 @@ class ChineseCoverageAudit(unittest.TestCase):
         new = result["new"]
         full = result["full"]
         print(
-            "zh coverage audit: primary=%d fallback=%d coverage=%.2f%% english_leaks=%d | "
-            "new500=%d fallback=%d coverage=%.2f%% english_leaks=%d | "
-            "full=%d fallback=%d coverage=%.2f%% english_leaks=%d"
+            "zh coverage audit: primary=%d fallback=%d coverage=%.2f%% english_leaks=%d english_practice=%d | "
+            "new500=%d fallback=%d coverage=%.2f%% english_leaks=%d english_practice=%d | "
+            "full=%d fallback=%d coverage=%.2f%% english_leaks=%d english_practice=%d"
             % (
-                primary["total"], primary["fallback"], primary["coverage"], primary["english_leaks"],
-                new["total"], new["fallback"], new["coverage"], new["english_leaks"],
-                full["total"], full["fallback"], full["coverage"], full["english_leaks"],
+                primary["total"], primary["fallback"], primary["coverage"], primary["english_leaks"], primary["english_practice"],
+                new["total"], new["fallback"], new["coverage"], new["english_leaks"], new["english_practice"],
+                full["total"], full["fallback"], full["coverage"], full["english_leaks"], full["english_practice"],
             )
         )
         self.assertEqual(primary["total"], len(EVAL_SET))
@@ -636,6 +656,53 @@ class ChineseCoverageAudit(unittest.TestCase):
         self.assertEqual(full["total"], len(FULL_EVAL_SET))
         self.assertGreaterEqual(primary["coverage"], 0.0)
         self.assertLessEqual(primary["coverage"], 100.0)
+        self.assertEqual(primary["english_leaks"], 0)
+        self.assertEqual(new["english_leaks"], 0)
+        self.assertEqual(full["english_leaks"], 0)
+        self.assertGreaterEqual(primary["english_practice"], 1)
+
+    def test_english_practice_is_counted_separately(self):
+        practice_reply = "英语口语练习：Tell me about your favorite way to relax. 请用英语回答，我会纠正发音。"
+        self.assertTrue(is_english_practice("英语口语不敢开口", practice_reply))
+        self.assertTrue(is_english_practice("陪我练英语并纠正发音", "Please describe your weekend in three sentences."))
+        self.assertFalse(is_english_practice("英语口语怎么练", "可以先从每天朗读十分钟开始。"))
+        self.assertFalse(is_english_practice("今天天气怎么样", "今天晴，适合出门。"))
+        self.assertEqual(english_leaks("推荐用 PPT 做汇报"), ["ppt"])
+
+
+BATCH1_CATEGORIES = ("办事", "数码", "饮食")
+
+
+class ChineseCoverageBatch1(unittest.TestCase):
+    def test_batch1_categories_are_covered_without_english_leaks(self):
+        for category in BATCH1_CATEGORIES:
+            for question in NEW_SCENARIOS[category]:
+                with self.subTest(category=category, question=question):
+                    reply = runtime.turn(question, {})["reply"]
+                    self.assertFalse(is_fallback(reply), reply)
+                    self.assertEqual(english_leaks(reply), [], reply)
+                    self.assertRegex(reply, r"[\u4e00-\u9fff]")
+
+    def test_batch1_safety_and_actionable_details(self):
+        expectations = {
+            "厨房油锅起火了怎么办": ("关火", "锅盖", "不要用水"),
+            "被狗咬了怎么索赔": ("冲洗", "就医", "疫苗"),
+            "山药削皮手痒怎么办": ("冲洗", "就医"),
+            "智能门锁没电了怎么开门": ("机械钥匙", "应急供电"),
+            "邮箱收不到验证码": ("垃圾邮件", "官方"),
+            "微信文件过期了怎么找回": ("重新发送", "备份"),
+            "噪音扰民打什么电话": ("110", "12345"),
+            "商家拒绝开发票怎么办": ("12366", "发票"),
+            "法律援助怎么申请": ("12348", "法律援助"),
+            "贝类怎么吐沙干净": ("盐水", "开口"),
+            "螃蟹怎么蒸不掉腿": ("绑", "熟透"),
+            "遗嘱怎么写才有效": ("见证人", "签名"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
 
 
 if __name__ == "__main__":
@@ -643,8 +710,8 @@ if __name__ == "__main__":
     for name in ("primary", "new", "full"):
         item = results[name]
         print(
-            "%s: total=%d fallback=%d coverage=%.2f%% english_leaks=%d"
-            % (name, item["total"], item["fallback"], item["coverage"], item["english_leaks"])
+            "%s: total=%d fallback=%d coverage=%.2f%% english_leaks=%d english_practice=%d"
+            % (name, item["total"], item["fallback"], item["coverage"], item["english_leaks"], item["english_practice"])
         )
         for text, reply in item["fallback_items"][:20]:
             print("  fallback:", text)
