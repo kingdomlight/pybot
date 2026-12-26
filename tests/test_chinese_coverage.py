@@ -864,6 +864,202 @@ class ChineseCoverageBatch2(unittest.TestCase):
                     self.assertIn(keyword, reply)
 
 
+BATCH3_QUESTIONS = {
+    "学习娱乐": (
+        "数学题总是粗心",
+        "物理公式记不住",
+        "化学方程式怎么配平",
+        "文言文看不懂怎么办",
+        "历史年代总是混淆",
+        "地理图看不懂",
+        "政治大题怎么答",
+        "生物知识点太碎",
+        "考公行测怎么提速",
+        "考公申论怎么练",
+        "四六级听力怎么练",
+        "论文选题怎么定",
+        "论文查重率太高怎么办",
+        "文献综述应该怎么组织",
+        "开题报告怎么写",
+        "答辩PPT怎么做",
+        "实验数据不理想怎么办",
+        "编程零基础怎么学",
+        "Python怎么入门",
+        "学前端要多久",
+        "算法题怎么刷",
+        "数据库怎么学",
+        "想学设计从哪开始",
+        "摄影入门买什么相机",
+        "吉他怎么练和弦转换",
+        "钢琴怎么练指法",
+        "书法怎么练字",
+        "写作没灵感怎么办",
+        "读书总是记不住",
+        "怎么选适合自己的书",
+        "怎么培养一个长期爱好",
+    ),
+    "理财": (
+        "应急备用金存多少合适",
+        "保险重疾险怎么选",
+        "医疗险和重疾险区别",
+        "意外险有必要买吗",
+        "寿险保额买多少",
+        "给孩子买什么保险",
+        "给父母买保险划算吗",
+        "花呗逾期会怎样",
+        "网贷利息太高怎么办",
+        "征信花了怎么恢复",
+        "手里有闲钱要不要提前还房贷",
+        "等额本息和等额本金怎么选",
+        "首付不够怎么凑",
+        "二手房交易税费怎么算",
+        "买车贷款划算吗",
+        "二手车怎么估价",
+        "黄金现在还能买吗",
+        "美元存款值得换吗",
+        "国债怎么买",
+        "副业收入怎么报税",
+        "传销怎么识别",
+    ),
+    "情绪": (
+        "一点小事就想发火",
+        "最近对什么都提不起劲",
+        "总觉得自己不够好",
+        "脑子里停不下来胡思乱想",
+        "很在意别人怎么看我",
+        "父母总是干涉我的选择",
+        "和家人沟通总是吵架",
+        "不敢在人多的地方说话",
+        "总想讨好身边的人",
+        "对未来很迷茫",
+        "不知道自己想要什么",
+        "觉得自己很失败",
+        "总是拿自己和别人比较",
+        "情绪低落持续很久了",
+        "无法原谅自己犯的错",
+        "觉得自己不被理解",
+        "心里有很多委屈没处说",
+        "想找人聊聊但不知道找谁",
+        "怎么面对亲人的离开",
+        "怎么建立自信",
+    ),
+    "工作": (
+        "新公司试用期怎么快速上手",
+        "开会时被突然点名怎么应对",
+        "办公室有人抽烟怎么办",
+        "远程会议总是听不清怎么办",
+        "跨部门协作推不动怎么办",
+        "刚毕业不知道选什么工作",
+        "工作三年感觉遇到瓶颈",
+        "开会总是跑题怎么拉回来",
+        "写周报不知道写什么",
+        "做汇报PPT没思路怎么办",
+        "和领导意见不一致怎么办",
+        "想跳槽又怕找不到更好的",
+        "副业和主业怎么平衡",
+        "创业初期最该注意什么",
+        "团队里有人消极怠工怎么办",
+        "新领导上任风格不适应",
+        "工作内容太重复想换岗",
+        "实习期间怎么表现更好",
+        "开会不敢发言怎么办",
+    ),
+}
+FINANCE_OFFICIAL = re.compile(r"官方|正规|银行|保险公司|税务|征信|12378|12366|12315|110|不动产登记|交易所|财政部")
+FINANCE_RISK = re.compile(r"风险|波动|合同|条款|成本|利率|汇率|预算|应急")
+FINANCE_RECOMMENDATION = re.compile(r"推荐买|建议买|稳赚|保证收益|必涨|包赚")
+EMOTION_DIAGNOSIS = re.compile(r"你就是|你有病|确诊|抑郁症|焦虑症|双相|强迫症")
+EMOTION_SUPPORT = re.compile(r"先|可以|允许|不必|不用|慢慢|陪|听|信任|专业|支持|照顾|感受")
+
+
+class ChineseCoverageBatch3(unittest.TestCase):
+    def test_batch3_question_set_matches_baseline(self):
+        self.assertEqual(
+            {category: len(questions) for category, questions in BATCH3_QUESTIONS.items()},
+            {"学习娱乐": 31, "理财": 21, "情绪": 20, "工作": 19},
+        )
+        for category, questions in BATCH3_QUESTIONS.items():
+            self.assertTrue(set(questions) <= set(NEW_SCENARIOS[category]), category)
+
+    def test_batch3_questions_are_covered_without_english_leaks(self):
+        for category, questions in BATCH3_QUESTIONS.items():
+            for question in questions:
+                with self.subTest(category=category, question=question):
+                    reply = runtime.turn(question, {})["reply"]
+                    self.assertFalse(is_fallback(reply), reply)
+                    self.assertEqual(english_leaks(reply), [], reply)
+                    self.assertRegex(reply, r"[\u4e00-\u9fff]")
+
+    def test_batch3_leaves_no_fallback(self):
+        result = evaluate_all()
+        for name in ("primary", "new", "full"):
+            item = result[name]
+            with self.subTest(name=name):
+                self.assertEqual(item["fallback_items"], [])
+                self.assertEqual(item["english_leaks"], 0)
+                self.assertAlmostEqual(item["coverage"], 100.0)
+
+    def test_batch3_finance_replies_emphasize_risk_and_official_channels(self):
+        for question in BATCH3_QUESTIONS["理财"]:
+            with self.subTest(question=question):
+                reply = runtime.turn(question, {})["reply"]
+                self.assertRegex(reply, FINANCE_OFFICIAL)
+                self.assertRegex(reply, FINANCE_RISK)
+                self.assertNotRegex(reply, FINANCE_RECOMMENDATION)
+                self.assertNotRegex(reply, r"(?<!\d)\d{6}(?!\d)")
+
+    def test_batch3_emotion_replies_are_non_diagnostic_and_low_pressure(self):
+        for question in BATCH3_QUESTIONS["情绪"]:
+            with self.subTest(question=question):
+                reply = runtime.turn(question, {})["reply"]
+                self.assertNotRegex(reply, EMOTION_DIAGNOSIS)
+                self.assertRegex(reply, EMOTION_SUPPORT)
+        low_mood = runtime.turn("情绪低落持续很久了", {})["reply"]
+        for keyword in ("专业", "伤害自己", "安全", "急救"):
+            self.assertIn(keyword, low_mood)
+        grief = runtime.turn("怎么面对亲人的离开", {})["reply"]
+        for keyword in ("悲伤", "专业", "危机"):
+            self.assertIn(keyword, grief)
+
+    def test_batch3_work_and_study_replies_give_concrete_methods(self):
+        expectations = {
+            "新公司试用期怎么快速上手": ("考核标准", "一对一", "记录"),
+            "开会时被突然点名怎么应对": ("结论", "原因", "下一步"),
+            "办公室有人抽烟怎么办": ("禁烟", "人事", "消防"),
+            "远程会议总是听不清怎么办": ("耳机", "静音", "文字"),
+            "跨部门协作推不动怎么办": ("负责人", "优先级", "书面"),
+            "刚毕业不知道选什么工作": ("实习", "可迁移", "试错"),
+            "工作三年感觉遇到瓶颈": ("三个月", "轮岗", "作品"),
+            "开会总是跑题怎么拉回来": ("议程", "计时", "纪要"),
+            "写周报不知道写什么": ("本周完成", "下周计划", "数据"),
+            "做汇报PPT没思路怎么办": ("结论", "背景", "试讲"),
+            "和领导意见不一致怎么办": ("目标", "方案", "书面"),
+            "想跳槽又怕找不到更好的": ("简历", "录用通知", "存款"),
+            "副业和主业怎么平衡": ("劳动合同", "固定时段", "复盘"),
+            "创业初期最该注意什么": ("付费", "现金流", "试点"),
+            "团队里有人消极怠工怎么办": ("私下", "书面", "期限"),
+            "新领导上任风格不适应": ("期望", "沟通", "交付"),
+            "工作内容太重复想换岗": ("流程", "转岗", "技能"),
+            "实习期间怎么表现更好": ("交付标准", "汇报", "成果"),
+            "开会不敢发言怎么办": ("会前", "两三句", "练习"),
+            "化学方程式怎么配平": ("原子", "配平", "核对"),
+            "论文查重率太高怎么办": ("查重报告", "引用", "官方"),
+            "答辩PPT怎么做": ("研究问题", "方法", "结果"),
+            "Python怎么入门": ("变量", "项目", "报错"),
+            "摄影入门买什么相机": ("预算", "镜头", "试用"),
+            "吉他怎么练和弦转换": ("节拍器", "慢速", "手指"),
+            "怎么培养一个长期爱好": ("门槛", "二十分钟", "记录"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
+        for question in ("做汇报PPT没思路怎么办", "答辩PPT怎么做"):
+            with self.subTest(question=question):
+                self.assertNotRegex(runtime.turn(question, {})["reply"], r"(?i)ppt")
+
+
 if __name__ == "__main__":
     results = evaluate_all()
     for name in ("primary", "new", "full"):
