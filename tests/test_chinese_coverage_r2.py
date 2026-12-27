@@ -621,6 +621,135 @@ BATCH1_QUESTIONS = {
     ),
 }
 
+BATCH2_QUESTIONS = {
+    "文化娱乐": (
+        "悬疑剧推荐几部口碑好的",
+        "动漫新番怎么选不踩雷",
+        "演唱会门票抢不到怎么办",
+        "博物馆预约不上怎么办",
+        "美术馆看展怎么看出门道",
+        "图书馆借书逾期了怎么办",
+        "实体书和电子书怎么选",
+        "读书会怎么组织",
+        "诗集怎么读才有感觉",
+        "手办怎么保养不落灰",
+        "集卡和盲盒怎么理性消费",
+        "密室逃脱选恐怖还是解谜",
+        "唱歌总抢拍怎么办",
+        "相声和脱口秀有什么区别",
+        "戏曲入门听什么剧目",
+        "书法展览怎么看",
+        "手工皮具入门要买什么工具",
+        "拼图和乐高怎么选",
+        "钓鱼新手要准备什么装备",
+        "汉服日常穿会不会奇怪",
+        "追星怎么保持理智消费",
+    ),
+    "宠物": (
+        "刚接回家的小猫一直躲着怎么办",
+        "猫咪不让人抱怎么办",
+        "猫咪乱尿在床上怎么纠正",
+        "猫砂盆选封闭还是开放",
+        "猫粮怎么选才不踩坑",
+        "猫咪可以喝牛奶吗",
+        "猫咪得了猫藓怎么护理",
+        "猫咪耳螨怎么清理",
+        "猫咪黑下巴怎么处理",
+        "狗狗出门爆冲怎么训练",
+        "狗狗随地大小便怎么教",
+        "狗狗护食怎么纠正",
+        "狗狗见人就叫怎么办",
+        "狗狗洗澡多久一次合适",
+        "狗狗剃毛会不会伤皮肤",
+        "狗狗误食巧克力怎么办",
+        "狗狗吃了骨头卡住怎么办",
+        "狗狗老年关节不好怎么护理",
+        "狗狗泪痕重怎么办",
+        "狗狗挑食不吃狗粮怎么办",
+        "幼犬刚到家晚上一直叫",
+        "狗证怎么办理",
+        "仓鼠怎么养才不咬人",
+        "兔子拉稀怎么办",
+        "鹦鹉掉毛厉害怎么办",
+        "乌龟不吃东西怎么办",
+        "金鱼总是死是什么原因",
+        "养蜥蜴需要什么设备",
+    ),
+    "育儿家庭": (
+        "新生儿黄疸多久能退",
+        "大宝不接受二宝怎么办",
+        "夫妻育儿观念不一致怎么办",
+        "老人带娃观念冲突怎么办",
+        "孩子做家务要不要给钱",
+    ),
+    "人际沟通": (
+        "第一次见家长怎么聊天不尴尬",
+        "相亲对象不回消息怎么办",
+        "邻居总把垃圾放门口怎么办",
+        "快递员态度不好怎么投诉",
+        "服务员态度差怎么表达不满",
+        "被陌生人插队怎么办",
+        "公共场合有人外放声音怎么办",
+        "遇到推销怎么礼貌拒绝",
+        "电话销售怎么挂断不尴尬",
+        "微信群里被点名怎么回复",
+        "群里发消息没人回怎么办",
+        "说错话得罪人了怎么补救",
+        "去别人家做客带什么礼物",
+        "分手以后还能当朋友吗",
+        "怎么扩大自己的社交圈",
+    ),
+}
+
+PET_HEALTH_QUESTIONS = (
+    "刚接回家的小猫一直躲着怎么办",
+    "猫咪乱尿在床上怎么纠正",
+    "猫咪可以喝牛奶吗",
+    "猫咪得了猫藓怎么护理",
+    "猫咪耳螨怎么清理",
+    "猫咪黑下巴怎么处理",
+    "狗狗随地大小便怎么教",
+    "狗狗护食怎么纠正",
+    "狗狗见人就叫怎么办",
+    "狗狗洗澡多久一次合适",
+    "狗狗剃毛会不会伤皮肤",
+    "狗狗误食巧克力怎么办",
+    "狗狗吃了骨头卡住怎么办",
+    "狗狗老年关节不好怎么护理",
+    "狗狗泪痕重怎么办",
+    "狗狗挑食不吃狗粮怎么办",
+    "幼犬刚到家晚上一直叫",
+    "仓鼠怎么养才不咬人",
+    "兔子拉稀怎么办",
+    "鹦鹉掉毛厉害怎么办",
+    "乌龟不吃东西怎么办",
+    "金鱼总是死是什么原因",
+    "养蜥蜴需要什么设备",
+)
+
+PET_MEDICATION_QUESTIONS = (
+    "猫咪乱尿在床上怎么纠正",
+    "猫咪可以喝牛奶吗",
+    "猫咪得了猫藓怎么护理",
+    "猫咪耳螨怎么清理",
+    "猫咪黑下巴怎么处理",
+    "狗狗洗澡多久一次合适",
+    "狗狗误食巧克力怎么办",
+    "狗狗吃了骨头卡住怎么办",
+    "狗狗老年关节不好怎么护理",
+    "狗狗泪痕重怎么办",
+    "兔子拉稀怎么办",
+    "鹦鹉掉毛厉害怎么办",
+    "乌龟不吃东西怎么办",
+    "金鱼总是死是什么原因",
+    "养蜥蜴需要什么设备",
+)
+
+PET_VET_BOUNDARY = re.compile(r"兽医|宠物医院")
+PET_NO_SELF_MED = re.compile(r"不要自行|遵医嘱")
+PET_PRESCRIPTION = re.compile(r"阿莫西林|头孢|庆大霉素|红霉素|甲硝唑|地塞米松|布洛芬|对乙酰氨基酚|阿司匹林")
+PARENTING_SAFETY = re.compile(r"医生|官方指南|就医")
+
 LEGAL_OFFICIAL = re.compile(
     r"律师|劳动监察|劳动仲裁|12315|12345|12366|人社|法院|公安|市场监管|住建|文旅|卫健|网信|消协|社保经办|报警|平台官方|公证"
 )
@@ -845,6 +974,137 @@ class ChineseCoverageR2Batch1(unittest.TestCase):
         for question in ("演示文稿怎么设置自动播放", "计算机二级考哪个科目"):
             with self.subTest(question=question):
                 self.assertNotRegex(runtime.turn(question, {})["reply"], r"(?i)ppt")
+
+
+class ChineseCoverageR2Batch2(unittest.TestCase):
+    def test_batch2_question_set_matches_baseline(self):
+        self.assertEqual(
+            {category: len(questions) for category, questions in BATCH2_QUESTIONS.items()},
+            {"文化娱乐": 21, "宠物": 28, "育儿家庭": 5, "人际沟通": 15},
+        )
+        for category, questions in BATCH2_QUESTIONS.items():
+            self.assertTrue(set(questions) <= set(R2_SCENARIOS[category]), category)
+
+    def test_batch2_questions_are_covered_without_english_leaks(self):
+        for category, questions in BATCH2_QUESTIONS.items():
+            for question in questions:
+                with self.subTest(category=category, question=question):
+                    reply = runtime.turn(question, {})["reply"]
+                    self.assertFalse(is_fallback(reply), reply)
+                    self.assertEqual(english_leaks(reply), [], reply)
+                    self.assertRegex(reply, r"[\u4e00-\u9fff]")
+
+    def test_batch2_categories_have_no_fallback(self):
+        result = evaluate_all()
+        for category in BATCH2_QUESTIONS:
+            item = result["categories"][category]
+            with self.subTest(category=category):
+                self.assertEqual(item["fallback_items"], [])
+                self.assertEqual(item["english_leaks"], 0)
+                self.assertAlmostEqual(item["coverage"], 100.0)
+
+    def test_batch2_pet_health_replies_give_vet_boundaries(self):
+        for question in PET_HEALTH_QUESTIONS:
+            with self.subTest(question=question):
+                reply = runtime.turn(question, {})["reply"]
+                self.assertRegex(reply, PET_VET_BOUNDARY)
+                self.assertNotRegex(reply, PET_PRESCRIPTION)
+        for question in PET_MEDICATION_QUESTIONS:
+            with self.subTest(question=question):
+                reply = runtime.turn(question, {})["reply"]
+                self.assertRegex(reply, PET_NO_SELF_MED)
+        expectations = {
+            "刚接回家的小猫一直躲着怎么办": ("应激", "猫砂盆", "兽医"),
+            "猫咪乱尿在床上怎么纠正": ("泌尿系统", "猫砂盆", "兽医"),
+            "猫咪可以喝牛奶吗": ("乳糖不耐受", "配方奶粉", "兽医"),
+            "猫咪得了猫藓怎么护理": ("真菌感染", "兽医", "消毒"),
+            "猫咪耳螨怎么清理": ("洗耳液", "兽医", "疗程"),
+            "猫咪黑下巴怎么处理": ("陶瓷", "湿巾", "兽医"),
+            "狗狗误食巧克力怎么办": ("可可碱", "宠物医院", "不要自行催吐"),
+            "狗狗吃了骨头卡住怎么办": ("呼吸困难", "宠物医院", "不要自行掏喉咙"),
+            "狗狗老年关节不好怎么护理": ("防滑垫", "兽医", "不要自行买止痛药"),
+            "兔子拉稀怎么办": ("干草", "异宠兽医", "不要自行喂人用止泻药"),
+            "鹦鹉掉毛厉害怎么办": ("换羽", "异宠兽医", "不要自行用药"),
+            "乌龟不吃东西怎么办": ("水温", "异宠兽医", "不要自行喂药"),
+            "金鱼总是死是什么原因": ("水质", "水族兽医", "不要自行全缸换水"),
+            "养蜥蜴需要什么设备": ("饲养箱", "温控器", "异宠兽医"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
+
+    def test_batch2_parenting_replies_give_safety_and_guidance(self):
+        expectations = {
+            "新生儿黄疸多久能退": ("两周", "胆红素", "儿科医生", "就医"),
+            "大宝不接受二宝怎么办": ("专属陪伴", "绘本", "儿科医生"),
+            "夫妻育儿观念不一致怎么办": ("不在孩子面前争执", "儿科医生", "官方指南"),
+            "老人带娃观念冲突怎么办": ("仰卧", "不同床", "儿科医生", "官方指南"),
+            "孩子做家务要不要给钱": ("共同责任", "零花钱", "记账"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
+        for question in ("新生儿黄疸多久能退", "夫妻育儿观念不一致怎么办", "老人带娃观念冲突怎么办"):
+            with self.subTest(question=question):
+                self.assertRegex(runtime.turn(question, {})["reply"], PARENTING_SAFETY)
+
+    def test_batch2_culture_replies_give_specific_works_or_methods(self):
+        expectations = {
+            "悬疑剧推荐几部口碑好的": ("沉默的真相", "隐秘的角落", "漫长的季节"),
+            "动漫新番怎么选不踩雷": ("制作公司", "试看", "待看清单"),
+            "演唱会门票抢不到怎么办": ("官方售票平台", "实名", "退票"),
+            "博物馆预约不上怎么办": ("放票时间", "官方公众号", "黄牛"),
+            "美术馆看展怎么看出门道": ("展览前言", "作品标签", "语音导览"),
+            "图书馆借书逾期了怎么办": ("续借", "滞纳金", "到期提醒"),
+            "实体书和电子书怎么选": ("纸质书", "电子书", "试读"),
+            "读书会怎么组织": ("领读人", "讨论问题", "固定场地"),
+            "诗集怎么读才有感觉": ("朗读", "意象", "精选集"),
+            "手办怎么保养不落灰": ("避光", "软毛刷", "防尘条"),
+            "集卡和盲盒怎么理性消费": ("预算", "记账", "隐藏款"),
+            "密室逃脱选恐怖还是解谜": ("同行人", "解谜", "追逐"),
+            "唱歌总抢拍怎么办": ("打拍子", "节拍器", "录音"),
+            "相声和脱口秀有什么区别": ("说学逗唱", "捧逗", "原创观察"),
+            "戏曲入门听什么剧目": ("贵妃醉酒", "梁山伯与祝英台", "天仙配"),
+            "书法展览怎么看": ("书体", "章法", "落款"),
+            "手工皮具入门要买什么工具": ("植鞣革", "菱斩", "蜡线"),
+            "拼图和乐高怎么选": ("拼图", "积木", "零件数"),
+            "钓鱼新手要准备什么装备": ("手竿", "浮漂", "调漂"),
+            "汉服日常穿会不会奇怪": ("宋制褙子", "马面裙", "百搭"),
+            "追星怎么保持理智消费": ("预算", "记账", "集资"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
+
+    def test_batch2_communication_replies_give_concrete_actions(self):
+        expectations = {
+            "第一次见家长怎么聊天不尴尬": ("礼物", "多听少说", "伴侣"),
+            "相亲对象不回消息怎么办": ("隔一两天", "体面停下", "共同朋友"),
+            "邻居总把垃圾放门口怎么办": ("拍照", "物业", "社区"),
+            "快递员态度不好怎么投诉": ("快递单号", "官方客服", "12305"),
+            "服务员态度差怎么表达不满": ("店长", "小票", "12315"),
+            "被陌生人插队怎么办": ("礼貌提醒", "工作人员", "冲突"),
+            "公共场合有人外放声音怎么办": ("戴耳机", "工作人员", "降噪耳机"),
+            "遇到推销怎么礼貌拒绝": ("谢谢，我不需要", "手机号", "保安"),
+            "电话销售怎么挂断不尴尬": ("请不要再打了", "个人信息", "12321"),
+            "微信群里被点名怎么回复": ("收到", "截止时间", "私聊"),
+            "群里发消息没人回怎么办": ("具体负责人", "私聊", "留痕"),
+            "说错话得罪人了怎么补救": ("私下道歉", "具体", "行动补救"),
+            "去别人家做客带什么礼物": ("水果", "忌口", "感谢"),
+            "分手以后还能当朋友吗": ("冷静期", "边界", "复合"),
+            "怎么扩大自己的社交圈": ("兴趣", "发起人", "志愿者"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
 
 
 if __name__ == "__main__":
