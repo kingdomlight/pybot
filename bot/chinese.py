@@ -1862,6 +1862,80 @@ def _set_child_name(memory, relation, name):
         english_others.append({"who": who, "name": name})
 
 
+def _set_child_grade(memory, relation, grade):
+    before = {
+        "zh_others": [dict(entry) for entry in memory.get("zh_others") or []],
+        "others": [dict(entry) for entry in memory.get("others") or []],
+    }
+    memory["zh_last_change"] = {"kind": "fact", "before": before, "child": True}
+    others = memory.setdefault("zh_others", [])
+    for entry in others:
+        if entry.get("relation") == relation:
+            entry["grade"] = grade
+            break
+    else:
+        others.append({"relation": relation, "grade": grade})
+    english_others = memory.setdefault("others", [])
+    who = _CHILD_ENGLISH[relation]
+    for entry in english_others:
+        if entry.get("who") == who:
+            entry["grade"] = grade
+            break
+    else:
+        english_others.append({"who": who, "grade": grade})
+
+
+def _set_child_like(memory, relation, item):
+    before = {
+        "zh_others": [dict(entry) for entry in memory.get("zh_others") or []],
+        "others": [dict(entry) for entry in memory.get("others") or []],
+    }
+    memory["zh_last_change"] = {"kind": "fact", "before": before, "child": True}
+    others = memory.setdefault("zh_others", [])
+    for entry in others:
+        if entry.get("relation") == relation:
+            likes = entry.setdefault("likes", [])
+            if item not in likes:
+                likes.append(item)
+            break
+    else:
+        others.append({"relation": relation, "likes": [item]})
+    english_others = memory.setdefault("others", [])
+    who = _CHILD_ENGLISH[relation]
+    for entry in english_others:
+        if entry.get("who") == who:
+            likes = entry.setdefault("likes", [])
+            if item not in likes:
+                likes.append(item)
+            break
+    else:
+        english_others.append({"who": who, "likes": [item]})
+
+
+def _child_relation_from_context(memory):
+    turns = memory.get("turns") if isinstance(memory.get("turns"), list) else []
+    previous_user = _clean(turns[-1].get("user") or "") if turns else ""
+    previous_bot = _clean(turns[-1].get("bot") or "") if turns else ""
+    relation_match = re.search(r"(儿子|女儿|孩子)", previous_user + " " + previous_bot)
+    if relation_match:
+        return relation_match.group(1)
+    relations = []
+    for entry in memory.get("zh_others") or []:
+        relation = entry.get("relation")
+        if relation and relation not in relations:
+            relations.append(relation)
+    return relations[0] if len(relations) == 1 else ""
+
+
+def _child_value(memory, relation, field):
+    who = _CHILD_ENGLISH.get(relation)
+    for store, key, value in (("zh_others", "relation", relation), ("others", "who", who)):
+        for entry in memory.get(store) or []:
+            if entry.get(key) == value and entry.get(field):
+                return entry[field]
+    return None
+
+
 def _fact_repair(clean, memory):
     turns = memory.get("turns") if isinstance(memory.get("turns"), list) else []
     previous_user = _clean(turns[-1].get("user") or "") if turns else ""
@@ -1941,6 +2015,45 @@ def _focus_entity(memory, kind, name):
 
 def _entity_reply(text, memory):
     state = memory.get("zh_chat") or {}
+    text = text.rstrip(" .!?")
+    grade_intro = re.fullmatch(r"(?:他|她|孩子)上((?:小学|初中|高中)?[一二三四五六七八九\d]年级)", text)
+    if grade_intro:
+        relation = _child_relation_from_context(memory)
+        if relation:
+            grade = grade_intro.group(1)
+            _set_child_grade(memory, relation, grade)
+            return "记住了，你的%s上%s。" % (relation, grade)
+    grade_ask = re.fullmatch(r"(?:他|她|孩子)(?:现在)?(?:上)?几年级(?:了)?", text)
+    if grade_ask:
+        relation = _child_relation_from_context(memory)
+        if relation:
+            grade = _child_value(memory, relation, "grade")
+            if grade:
+                return "你的%s上%s。" % (relation, grade)
+            return "你还没有告诉我你的%s上几年级。" % relation
+    child_like_intro = re.fullmatch(r"(?:我(?:的)?(儿子|女儿|孩子)|(?:他|她|孩子))喜欢(.+)", text)
+    if child_like_intro and child_like_intro.group(2) not in ("什么", "啥"):
+        relation = child_like_intro.group(1) or _child_relation_from_context(memory)
+        item = child_like_intro.group(2).strip()
+        if relation and item and not re.search(r"[？?吗呢]$", item):
+            _set_child_like(memory, relation, item)
+            return "记住了，你的%s喜欢%s。" % (relation, item)
+    if re.fullmatch(r"(?:他|她|孩子)喜欢什么", text):
+        turns = memory.get("turns") if isinstance(memory.get("turns"), list) else []
+        previous = ""
+        if turns:
+            previous = _clean(turns[-1].get("user") or "") + " " + _clean(turns[-1].get("bot") or "")
+        context_match = re.search(r"(儿子|女儿|孩子)", previous)
+        relation = context_match.group(1) if context_match else ""
+        if not relation and not (state.get("entity_focus_kind") == "friend" and state.get("entity_focus_name")):
+            relation = _child_relation_from_context(memory)
+        if relation:
+            likes = _child_value(memory, relation, "likes") or []
+            if likes:
+                return "你的%s喜欢%s。" % (relation, "、".join(likes))
+            return "我还不知道你的%s喜欢什么。" % relation
+        if text.startswith("孩子"):
+            return "你指的是谁？告诉我名字，我才能回忆对方喜欢什么。"
     if re.fullmatch(r"(?:他|她)喜欢什么", text):
         if state.get("entity_focus_kind") == "friend" and state.get("entity_focus_name"):
             text = state["entity_focus_name"] + "喜欢什么"

@@ -120,6 +120,7 @@ printf "你好\n我叫小明\n" | python -m pybot
 - 日期与汇率：相对日期、星期、闰年、月份天数、春节与生日倒计时；汇率问题明确说明实时限制，并支持用户提供汇率计算。
 - 明确的中文安全提示，以及 UTF-8、GBK 和 ASCII 终端下的输入输出保护。
 - 覆盖率审计与真实场景问答：`tests/test_chinese_coverage.py` 覆盖办事、数码、饮食、健康、生活、出行、学习娱乐、理财、情绪和工作 10 类共 500 条真实场景问句，并叠加 gap matrix 的 187 条主口径问句（共 687 条）与 2,310 条 full 诊断集；当前主口径覆盖率 100%、英文泄漏 0，明确的英语练习提示单独统计，不计入英文泄漏。
+- 第二轮覆盖率与多轮对话审计：`tests/test_chinese_coverage_r2.py` 新增法律权益、教育升学、科技互联网、文化娱乐、宠物、育儿家庭、人际沟通、职场进阶、家居装修和健康管理 10 类共 500 条问句，当前覆盖率 100%、英文泄漏 0；`tests/test_chinese_multiturn_r2.py` 覆盖 200 段 3–5 轮对话（追问、改口/纠正、换话题、个人信息记忆回忆、指代各 40 段，共 763 轮），当前通过率 100%、英文泄漏 0。
 
 当前仍在持续扩大中文知识与回复模板：复杂或低频问题可能返回中文的暂未覆盖提示。PyBot 是规则型聊天机器人，不提供医疗诊断、实时天气或紧急服务替代；后续会继续补充知识映射和低频表达，而不是直接重写全部英文语法规则。
 
@@ -164,11 +165,12 @@ python -m unittest tests.test_chinese_summary tests.test_chinese_life_support te
 python -m unittest tests.test_chinese_adversarial_fuzz -v
 python -m unittest tests.test_chinese_code tests.test_chinese_translation tests.test_chinese_entertainment tests.test_chinese_association tests.test_chinese_recall_recap tests.test_chinese_skill_state tests.test_chinese_weak_spots tests.test_chinese_tolerance tests.test_chinese_gap_matrix -v
 python -m unittest tests.test_chinese_coverage -v
+python -m unittest tests.test_chinese_coverage_r2 tests.test_chinese_multiturn_r2 -v
 ```
 
 其中 `tests.test_chinese_1m` 会实际执行一百万段唯一对话（约二百二十七万轮、一百零四万个唯一语句），并继续取样到唯一语句也达到一百万；通常需要约三十到四十分钟，具体取决于设备。
 
-这些审计覆盖十万条常见对话（约二十六万轮、近十万个唯一序列）、一百万条以上不同语句（至少一百万个唯一对话序列，并单独统计唯一语句数）、一万条基础对话、一千段长对话、五百段噪声长对话、两千项对抗安全用例、两千次固定种子模糊测试，以及知识、实体记忆、个人摘要、对话回顾、生活场景、心理健康、固定日期边界、拼音映射、短语库双向往返、代码示例执行、推荐状态隔离、随机联想展开和覆盖率审计（687 条主口径问句与 2,310 条 full 诊断集，含 500 条真实场景问句）。
+这些审计覆盖十万条常见对话（约二十六万轮、近十万个唯一序列）、一百万条以上不同语句（至少一百万个唯一对话序列，并单独统计唯一语句数）、一万条基础对话、一千段长对话、五百段噪声长对话、两千项对抗安全用例、两千次固定种子模糊测试，以及知识、实体记忆、个人摘要、对话回顾、生活场景、心理健康、固定日期边界、拼音映射、短语库双向往返、代码示例执行、推荐状态隔离、随机联想展开和覆盖率审计（687 条主口径问句与 2,310 条 full 诊断集，含 500 条真实场景问句；第二轮 10 类 500 条新问句与 200 段 3–5 轮多轮对话审计）。
 
 ## 许可证
 
