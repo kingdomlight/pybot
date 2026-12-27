@@ -158,11 +158,11 @@ _PINYIN_NAMES = {
 
 _NAME_INTRO = re.compile(r"^(?:(?:(?:你)?就)?(?:请)?叫我|我叫|我的名字是|我的名字叫|请叫我|人家叫|my name is)\s*(.+?)[。！!？?]*$", re.I)
 _NAME_ASK = re.compile(r"^(?:你叫什么(?:名字)?|你叫啥|你的名字(?:是什么|叫啥)?|怎么称呼(?:你)?|如何称呼(?:你)?|该如何称呼(?:你)?)$")
-_MY_NAME_ASK = re.compile(r"^(?:我叫什么(?:名字)?|我叫啥|我的名字(?:是什么|叫啥|叫什么)|你怎么称呼我|如何称呼我|你叫我什么|我该怎么称呼)$")
+_MY_NAME_ASK = re.compile(r"^(?:(?:那)?我(?:现在)?叫什么(?:名字)?|(?:那)?我(?:现在)?叫啥|我的名字(?:是什么|叫啥|叫什么)|你怎么称呼我|如何称呼我|你叫我什么|我该怎么称呼)$")
 _NAME_DENIAL = re.compile(r"^(?:我的名字不是|我不叫)\s*(.+?)[。！!？?]*$")
-_CITY_INTRO = re.compile(r"^(?!我在(?:职|校|实习|备考|创业|找工作|考研|考公|留学|旅游|出差|开会|面试|培训|搬家|装修|带娃|带孙子|住院|休养|戒烟|减肥|上班|工作|学习|休息|做饭|写|读|看|听|说|笑|哭|累|忙|家))(?:我住在|我现在住在|我住|我现在住|我在(?!做|学|买|卖|找|玩|休息|睡觉|工作|上班|上课|考试|运动|做饭|写|读|看|听|说|笑|哭|累|忙|在职)|我来自|我家在)\s*(.+?)[。！!？?]*$")
+_CITY_INTRO = re.compile(r"^(?!我在(?:职|校|实习|备考|准备|创业|找工作|考研|考公|留学|旅游|出差|开会|面试|培训|搬家|装修|带娃|带孙子|住院|休养|戒烟|减肥|上班|工作|学习|休息|做饭|写|读|看|听|说|笑|哭|累|忙|家))(?:我住在|我现在住在|我住|我现在住|我在(?!做|学|买|卖|找|玩|休息|睡觉|工作|上班|上课|考试|运动|做饭|写|读|看|听|说|笑|哭|累|忙|在职)|我来自|我家在)\s*(.+?)[。！!？?]*$")
 _CITY_DENIAL = re.compile(r"^(?:我不在|我不住在|我不是住在)\s*(.+?)[。！!？?]*$")
-_MY_CITY_ASK = re.compile(r"^(?:我住在哪里|我住在哪儿|我住哪|我现在住在哪|我来自哪里|我来自哪儿|我的家在哪儿|我家在哪里)$")
+_MY_CITY_ASK = re.compile(r"^(?:再说一遍|再说一次|你再说一遍|重复一遍)?(?:我住在哪里|我住在哪儿|我住哪|我住哪儿|我现在住在哪|我现在住在哪儿|我现在住哪|我来自哪里|我来自哪儿|我的家在哪儿|我家在哪里)$")
 _JOB_INTRO = re.compile(r"^(?:我是\s*(?:一名\s*|一个\s*)?|我的职业是\s*|我的工作是\s*)(.+?)[。！!？?]*$")
 _MY_JOB_ASK = re.compile(r"^(?:我的工作是什么|我的工作是啥|我的职业是什么|我是做什么的|我做什么工作|我干哪行的)$")
 _AGE_INTRO = re.compile(r"^我\s*(?:今年\s*)?(\d{1,3})(?:\s*岁)?(?:了)?[。！!？?]*$")
@@ -1909,10 +1909,11 @@ def _fact_repair(clean, memory):
         if city and len(city) <= 20 and not re.search(r"[?？]|什么|怎么", city):
             _set_user_fact(memory, "city", city)
             return "好的，你住在%s。" % city
-    prefix = re.match(r"^(?:我说错了|我记错了|说错了|刚才说错了|其实|其实是|我改口了)[,，]?\s*(.+)$", clean)
+    prefix = re.match(r"^(?:我说错了|我记错了|说错了|刚才说错了|其实|其实是|我改口了|不对)[,，]?\s*(.+)$", clean)
     if prefix:
         body = prefix.group(1)
         if (_AGE_INTRO.fullmatch(body) or _JOB_INTRO.fullmatch(body) or _CITY_INTRO.fullmatch(body)
+                or _CHILD_INTRO.fullmatch(body)
                 or re.fullmatch(r"我(?:的)?生日是\d{1,2}月\d{1,2}日", body)):
             return direct_reply(body, memory)
         age = re.fullmatch(r"(?:其实是|是)?(\d{1,3})岁", body)
@@ -2267,6 +2268,24 @@ def direct_reply(text, memory):
             if entry.get("relation") == relation and isinstance(entry.get("age"), int):
                 return "你的%s%d岁。" % (relation, entry["age"])
         return "你还没有告诉我你的%s几岁。" % relation
+    pronoun_age = re.fullmatch(r"(?:她|他|孩子)(?:现在)?(?:几岁|多大(?:了)?|年龄多大|多少岁)(?:了)?[？?]*", clean)
+    if pronoun_age:
+        previous_user = _clean(turns[-1].get("user") or "") if turns else ""
+        previous_bot = _clean(turns[-1].get("bot") or "") if turns else ""
+        relation_match = re.search(r"(儿子|女儿|孩子)", previous_user + " " + previous_bot)
+        relation = relation_match.group(1) if relation_match else ""
+        if not relation:
+            relations = [entry.get("relation") for entry in memory.get("zh_others") or [] if entry.get("relation")]
+            if len(set(relations)) == 1:
+                relation = relations[0]
+        if relation:
+            who = _CHILD_ENGLISH.get(relation)
+            for entry in memory.get("others") or []:
+                if entry.get("who") == who and isinstance(entry.get("age"), int):
+                    return "你的%s%d岁。" % (relation, entry["age"])
+            for entry in memory.get("zh_others") or []:
+                if entry.get("relation") == relation and isinstance(entry.get("age"), int):
+                    return "你的%s%d岁。" % (relation, entry["age"])
     now = datetime.datetime.now()
     weekdays = "一二三四五六日"
     if _DATETIME_ASK.match(clean):

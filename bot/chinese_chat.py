@@ -440,6 +440,8 @@ _EVERYDAY_REPLIES = (
     (r"^我今天吃不下$", "health", "先少量喝点水或清淡流食，不要强迫自己吃大餐；若持续不吃、体重下降或伴腹痛、发热、呕吐，应尽快就医。"),
     (r"^我在考研$", "study", "考研先确认目标院校、科目和历年要求，再按基础、强化、冲刺安排；定期做真题并复盘错题。"),
     (r"^我在考公$", "work", "考公先核对岗位条件、考试科目和时间，再按行测与申论制定练习计划；以官方公告为准。"),
+    (r"^我在准备考研$", "study", "准备考研先确认目标院校、科目和历年要求，再按基础、强化、冲刺安排复习；定期做真题并复盘错题。"),
+    (r"^我在准备考公$", "work", "准备考公先核对岗位条件、考试科目和时间，再按行测与申论制定复习计划；以官方公告为准。"),
     (r"^我在留学$", "study", "留学申请先确认目标国家、学校、语言成绩和材料截止时间；准备成绩单、推荐信、个人陈述和资金证明。"),
     (r"^我在旅游$", "travel", "旅行先确认目的地、天数、预算和证件，再安排交通住宿；给天气和突发变化留出余地。"),
     (r"^我在出差$", "work", "出差前确认工作目标、行程、住宿和报销规定，保留票据；合理安排休息，不把行程排得过满。"),
@@ -1959,6 +1961,8 @@ def _slot_reply(clean, memory, state):
         if clean == "费用高吗" and any(word in last_bot for word in ("日本", "旅行", "国家")):
             return _say(state, "费用取决于季节、住宿和行程；先按交通、住宿、餐饮、门票列预算，再比较实际价格。", "travel", "detail")
         if re.search(r"^预算.*(?:\d|千|万)", clean):
+            if state.get("correction_focus") == "台式机":
+                return _say(state, "台式机预算%s，推荐按用途配置：办公学习看重内存和显示器，游戏或剪辑需要更强的显卡和处理器。" % re.sub(r"^预算", "", clean).strip(" ,。！？"), "tech", "detail")
             return _say(state, "这个预算用于什么任务或商品？请先告诉我对象。", "finance", "detail")
         if re.fullmatch(r"北京|上海|广州|深圳|杭州|成都|南京|武汉", clean):
             return _say(state, "这个城市是旅行目的地还是租房城市？请告诉我具体任务。", "travel", "detail")
@@ -1987,7 +1991,8 @@ def _slot_reply(clean, memory, state):
                 if kind == "phone":
                     detail = clean.split(",", 1)[-1].strip(" ，。！？")
                     if re.search(r"预算|价钱|价格|不想太贵|性价比|不超过|\d|千|万", detail):
-                        memory["zh_slots"]["budget"] = detail
+                        budget = re.sub(r"^(?:预算|价钱|价格)(?:是|为|大概|大约|在)?", "", detail).strip(" ，。！？")
+                        memory["zh_slots"]["budget"] = budget or detail
                     if re.search(r"拍照|游戏|办公|学习|刷视频", clean):
                         memory["zh_slots"]["use"] = next(word for word in ("拍照", "游戏", "办公", "学习", "刷视频") if word in clean)
                     if memory["zh_slots"].get("budget"):
@@ -2021,7 +2026,11 @@ def _slot_reply(clean, memory, state):
     labeled = re.fullmatch(r"(目的地|城市|基础|频率|预算|用途|目标|考试|等级).*?(?:换成|改成|换为|改为)(.+)", clean)
     simple = re.fullmatch(r"改成(.+)", clean)
     if correction and kind == "phone":
-        slots["use"] = correction.group(2).strip(" ，。！？")
+        new_value = correction.group(2).strip(" ，。！？")
+        if re.search(r"\d|千|万|百", new_value) and not re.search(r"拍照|游戏|办公|学习|刷视频", new_value):
+            slots["budget"] = new_value
+            return _say(state, "预算已改为%s。按预算%s推荐手机时，可以继续补充拍照、游戏或办公等用途。" % (new_value, new_value), "tech", "detail")
+        slots["use"] = new_value
         return _say(state, "用途已改为%s。%s" % (slots["use"], "按预算%s继续比较拍照、续航和售后。" % slots.get("budget", "")), "tech", "detail")
     if labeled:
         field, value = labeled.group(1), labeled.group(2).strip(" ，。！？")
@@ -2070,20 +2079,19 @@ def _slot_reply(clean, memory, state):
             slots["use"] = next(word for word in ("拍照", "游戏", "办公", "学习", "刷视频") if word in clean)
         elif re.search(r"续航", clean):
             slots["battery"] = clean
-        elif re.search(r"推荐什么|有什么建议|我该怎么选|为什么", clean):
-            if slots.get("budget") and slots.get("use"):
-                return _say(state, "按预算%s和用途%s，建议比较拍照或性能、续航、存储、售后和真实评价，不只看新品赠品。" % (slots["budget"], slots["use"]), "tech", "detail")
-            return _say(state, "先告诉我预算和主要用途，我再给你比较标准。", "tech", "detail")
+        elif re.search(r"推荐什么|有什么推荐|有什么好推荐|推荐一下|推荐哪款|推荐哪个|有什么建议|我该怎么选|为什么", clean):
+            pass
         elif clean in ("推荐", "推荐吧", "帮我推荐", "选哪个", "你推荐哪个"):
             pass
         else:
             memory.pop("zh_slots", None)
             return None
         if slots.get("budget") and slots.get("use"):
-            return _say(state, "按预算%s和主要用途%s，建议优先比较拍照表现、续航和售后；%s" % (slots["budget"], slots["use"], "你要求续航好，可以重点看电池容量和实测续航。" if slots.get("battery") else "还需要确认你更看重拍照还是续航。"), "tech", "detail")
-        if not slots.get("budget"):
-            return _say(state, "请先告诉我手机预算。", "tech", "detail")
-        return _say(state, "预算%s已记下。你的主要用途是拍照、游戏还是办公？" % slots["budget"], "tech", "detail")
+            battery_note = "你要求续航好，可以重点看电池容量和实测续航。" if slots.get("battery") else "还需要确认你更看重拍照还是续航。"
+            return _say(state, "按预算%s和主要用途%s，推荐手机时优先比较拍照表现、像素、镜头、续航和售后；%s" % (slots["budget"], slots["use"], battery_note), "tech", "detail")
+        if slots.get("budget"):
+            return _say(state, "按预算%s推荐手机：主要用途可以选拍照、游戏或办公，建议优先比较拍照、续航和售后。" % slots["budget"], "tech", "detail")
+        return _say(state, "请先告诉我手机预算。", "tech", "detail")
     if kind == "movie":
         genres = ("喜剧", "悬疑", "科幻", "爱情", "剧情", "动画", "恐怖")
         if any(word in clean for word in genres):
@@ -2621,7 +2629,7 @@ def _say(state, reply, topic=None, awaiting=None):
 def _personal_recall(clean, memory):
     user = memory.get("user") or {}
     zh_user = memory.get("zh_user") or {}
-    name_ask = bool(re.search(r"我的名字|我叫什么|我叫啥|你怎么称呼我|如何称呼我|你叫我什么|还记得我.*名字", clean))
+    name_ask = bool(re.search(r"我的名字|(?:那)?我(?:现在)?叫什么|(?:那)?我(?:现在)?叫啥|你怎么称呼我|如何称呼我|你叫我什么|还记得我.*名字", clean))
     city_ask = bool(re.search(r"(?:我)?住.*哪|我家.*哪|还记得我.*住", clean))
     job_ask = bool(re.search(r"我的工作|我的职业|我干哪行", clean))
     age_ask = bool(re.search(r"我.*(?:几岁|多大|多少岁)", clean) and not re.search(r"儿子|女儿|孩子", clean))
@@ -3043,7 +3051,7 @@ def _meta_reply(clean, memory, state):
         return None
     name_correction = re.fullmatch(r"(?:不对|不是|也不是)[，,]?(?:叫我|叫|是)?(.+)", clean)
     if name_correction and ((memory.get("user") or {}).get("name") or (memory.get("zh_user") or {}).get("name")) and (re.search(r"叫我|叫", clean) or re.match(r"^(?:不对|不是|也不是)[，,]\s*是", clean)):
-        new_name = name_correction.group(1).strip(" ,，。！？")
+        new_name = re.sub(r"^(?:我叫|叫|是)", "", name_correction.group(1).strip(" ,，。！？"))
         if new_name and len(new_name) <= 8 and not re.search(r"[?？]|什么|怎么", new_name):
             before = {store: dict(memory[store]) for store in ("zh_user", "user") if isinstance(memory.get(store), dict)}
             _remember_change(memory, "fact", before)
@@ -3439,6 +3447,8 @@ def _reference_reply(clean, memory, state):
             return _say(state, "好，就选%s。我们可以按这个安排。" % chosen, "travel" if chosen == state.get("destination") else None, "detail")
     if state.get("destination") and re.search(r"费用|花费|贵|预算", clean):
         return _say(state, "%s的费用会随季节、航班、住宿和行程变化。先定总预算，再分别比较交通和住宿，并预留应急金额。" % state["destination"], "travel", "detail")
+    if state.get("destination") and re.search(r"要准备什么|准备什么|需要准备什么|带什么|准备啥", clean):
+        return _say(state, "去%s旅行要准备护照、签证、机票、保险和证件备份，列好行李、药品和衣物清单，并确认退改签规则。" % state["destination"], "travel", "detail")
     if state.get("destination") and re.search(r"那边|那里|当地|这个国家", clean):
         if re.search(r"安全|危险", clean):
             return _say(state, "我无法获取%s的实时安全信息。出发前请查看官方旅行提醒，了解当地紧急电话，并随时通知可信任的人。" % state["destination"], "travel", "detail")
@@ -3512,6 +3522,183 @@ def _repair_reply(clean, memory, state):
         if topic:
             state["topic"] = topic
         return _say(state, "好，我重新理解。你愿意说说现在更接近什么感受吗？", topic or state.get("topic"), "detail")
+    return None
+
+
+def _correction_reply(clean, memory, state):
+    focus = state.get("correction_focus") or ""
+    if focus == "设计":
+        if re.search(r"从哪开始|从哪学起|从什么开始|怎么开始|需要什么基础|什么基础|先学什么", clean):
+            return _say(state, "学设计先从基础开始：先培养审美，学习对齐、对比、层级、留白和色彩等原则，选一个常用设计软件，从临摹优秀作品开始练习。", "study", "detail")
+    if focus == "电视剧":
+        if re.search(r"不要太长|别太长|短一点|集数少|太长", clean):
+            return _say(state, "那就推荐集数短、节奏紧凑的电视剧，比如《漫长的季节》共 12 集，篇幅短、节奏稳，适合不想看太长剧集的时候。", "entertainment", "detail")
+        if re.search(r"有什么好看的|有什么好看|推荐.*剧|推荐什么|看什么", clean):
+            return _say(state, "推荐国产悬疑剧《漫长的季节》，口碑和评分稳定，类型清晰，时长适中；可以先看评价、集数和作品选择。", "entertainment", "detail")
+    if focus == "清淡":
+        if re.search(r"简单一点|简单点|简单些", clean):
+            return _say(state, "简单一点可以做蔬菜粥或番茄鸡蛋面：做法简单，把食材煮软调味即可；也可以蒸一道青菜。", "food", "detail")
+        if re.search(r"推荐什么|推荐点|推荐一下|推荐啥|吃什么", clean):
+            return _say(state, "推荐清淡的粥、蒸蔬菜或清汤，比如蔬菜粥、清蒸鱼或番茄鸡蛋面，少油少盐。", "food", "detail")
+    if focus == "考公":
+        if re.search(r"先学什么|先学啥|从哪开始|怎么开始", clean):
+            return _say(state, "先学行测和申论的基础：先按模块做一套真题摸底，找出薄弱模块，再安排基础练习和错题复盘。", "study", "detail")
+        if re.search(r"怎么复习|如何复习|复习", clean):
+            return _say(state, "考公复习先核对岗位和目标，再分模块练行测和申论：行测多刷真题并整理错题，申论多练材料分析和写作。", "study", "detail")
+    if focus == "入职":
+        if re.search(r"要带什么材料|带什么材料|材料|带什么", clean):
+            return _say(state, "入职要带的材料通常包括身份证、学历证明、银行卡、离职证明和证件照，具体以公司通知为准。", "work", "detail")
+        if re.search(r"要注意什么|注意什么|入职前|准备什么|要准备什么", clean):
+            return _say(state, "入职前要注意：确认劳动合同、薪资、社保和试用期条款，准备好身份证、学历证明和银行卡等材料。", "work", "detail")
+    if focus == "老公":
+        if re.search(r"冷战", clean):
+            return _say(state, "不建议长期冷战。可以先冷静一段时间，再主动沟通，约定和好的时间和方式，避免用冷战惩罚对方。", "relationship", "detail")
+        if re.search(r"怎么沟通|如何沟通|沟通", clean):
+            return _say(state, "和老公沟通时先冷静下来，用具体事件表达感受，多倾听对方的想法，避免指责和翻旧账。", "relationship", "detail")
+    if focus == "茶":
+        if re.search(r"晚上喝|影响睡眠|睡眠|咖啡因", clean):
+            return _say(state, "茶含有咖啡因，晚上喝太多可能影响睡眠，建议下午或晚上少喝浓茶，睡前几小时尽量不喝。", "health", "detail")
+        if re.search(r"有什么推荐|推荐什么|推荐点|推荐一下|喝什么", clean):
+            return _say(state, "推荐茶的话，可以先按口味选：绿茶清爽、红茶醇厚、乌龙回甘，也可以试试无糖茶饮。", "food", "detail")
+    if focus in ("狗", "猫"):
+        if re.search(r"新手适合养什么猫|新手.*猫|养什么猫", clean):
+            return _say(state, "新手适合养性格温顺的猫，比如英短、美短或布偶；推荐优先考虑领养成年猫，品种和性格比外观更重要。", "pets", "detail")
+        if re.search(r"要注意什么|注意什么|怎么养|需要准备什么|准备什么", clean):
+            if focus == "猫" or "猫" in clean:
+                return _say(state, "养猫要注意：先准备猫粮、猫砂和猫砂盆，按时打疫苗和驱虫，定期观察精神与食欲，有异常及时联系兽医。", "pets", "detail")
+            return _say(state, "养狗要注意：先准备狗粮、牵引绳、窝和食盆，按时打疫苗和驱虫，每天遛狗并观察精神状态。", "pets", "detail")
+    if focus in ("爬山", "室内", "在家"):
+        if re.search(r"在家做什么|在家干什么|在家能做什么", clean):
+            return _say(state, "在家可以做这些活动：看电影、做饭、看书、整理房间或做点运动，选一两件让自己放松的事。", "life", "detail")
+        if re.search(r"推荐点活动|推荐.*活动|有什么活动", clean):
+            return _say(state, "推荐几个在家就能做的活动：看电影、做饭、看书、做运动或整理房间，按兴趣挑一个开始。", "life", "detail")
+    if focus == "台式机":
+        if re.search(r"怎么选|如何选|选哪个", clean):
+            return _say(state, "选台式机先定预算和用途，再看主机配置、处理器、内存、硬盘和显示器，比较售后和扩展性。", "tech", "detail")
+    if focus == "请假条":
+        if re.search(r"怎么写|格式|开头|结构", clean):
+            return _say(state, "写请假条要写清请假事由、请假时间、工作交接和领导审批，格式简洁明了。", "writing", "detail")
+
+    if re.search(r"设计", clean) and re.search(r"不对|不是|说错了|记错了|你错了|改成|换成", clean) and (
+            re.search(r"学|想学|我要学|改学", clean) or re.search(r"不是编程|不是.*是设计", clean)):
+        state["correction_focus"] = "设计"
+        state["everyday_focus"] = "设计"
+        state["topic"] = "study"
+        memory.pop("zh_slots", None)
+        return _say(state, "好，改成学设计。学设计先学对齐、对比、层级、留白和色彩等基本原则，培养审美，选一个设计软件，从临摹优秀作品开始练习。", "study", "detail")
+
+    if re.search(r"电视剧|看剧|追剧", clean) and re.search(r"不是|不对|说错了|记错了|改成|换成|其实", clean):
+        state["correction_focus"] = "电视剧"
+        state["recommendation_kind"] = "series"
+        state["recommendation"] = "漫长的季节"
+        state["entertainment_genre"] = ""
+        state["entertainment_turn"] = 0
+        state["topic"] = "entertainment"
+        return _say(state, "好，改成电视剧。推荐国产悬疑剧《漫长的季节》，口碑和评分稳定，类型清晰，时长适中，可以先看评价和集数再选择。", "entertainment", "detail")
+
+    if re.search(r"清淡", clean) and re.search(r"算了|还是|想吃|吃点|改成|换成|改吃|不要辣|不太辣|别太辣", clean):
+        state["correction_focus"] = "清淡"
+        state["food_craving"] = "清淡"
+        state["recommendation"] = "番茄鸡蛋面"
+        state["recommendation_kind"] = "food"
+        state["topic"] = "food"
+        return _say(state, "好，那改成清淡的：推荐粥、蒸蔬菜或清汤，比如蔬菜粥、清蒸鱼或番茄鸡蛋面，少油少盐。", "food", "detail")
+
+    destination = ""
+    match = re.search(r"(?:改去|改到|换成|改成)([\u4e00-\u9fff]{2,6}?)(?:了|旅行|旅游)?$", clean)
+    if not match:
+        match = re.search(r"(?:不去|不想去|不去了)[^,]*,\s*(?:改)?去([\u4e00-\u9fff]{2,6})$", clean)
+    if match:
+        destination = match.group(1)
+    known_destinations = (
+        "泰国", "日本", "法国", "意大利", "英国", "中国", "美国", "韩国", "新加坡", "马来西亚", "越南",
+        "澳大利亚", "新西兰", "加拿大", "德国", "西班牙", "希腊", "瑞士", "埃及", "土耳其", "迪拜",
+        "冰岛", "挪威", "芬兰", "丹麦", "瑞典", "荷兰", "比利时", "葡萄牙", "奥地利", "捷克", "匈牙利",
+        "波兰", "俄罗斯", "印度尼西亚", "菲律宾", "柬埔寨", "老挝", "缅甸", "尼泊尔", "斯里兰卡",
+    )
+    if destination and not re.search(r"考公|考研|设计|电视剧|请假条|台式机|清淡|茶|猫|狗|后天|周五|晚上", destination) and (
+            state.get("destination") or state.get("topic") == "travel" or re.search(r"旅行|旅游", clean)
+            or destination in known_destinations):
+        state["destination"] = destination
+        state["recommendation"] = ""
+        state["recommendation_kind"] = ""
+        state["topic"] = "travel"
+        state["correction_focus"] = "旅行"
+        memory.pop("zh_slots", None)
+        return _say(state, "好，目的地改为%s。去%s旅行前先确认护照、签证、机票、酒店和保险。" % (destination, destination), "travel", "detail")
+
+    if re.search(r"考公|公务员|公考", clean) and re.search(r"不考研|不考了|改成|改考|准备考公|转考|换考|不考", clean):
+        state["correction_focus"] = "考公"
+        state["topic"] = "study"
+        return _say(state, "好，改成考公：公务员考试主要考行测和申论，先核对岗位条件，再按行测、申论制定复习计划。", "study", "detail")
+
+    if re.search(r"入职|录用通知|录用|已经找到了|找到工作|拿到offer|新工作", clean) and re.search(r"已经|不找了|下周|录用|找到|新工作|恭喜", clean):
+        state["correction_focus"] = "入职"
+        state["topic"] = "work"
+        if re.search(r"录用", clean):
+            return _say(state, "恭喜你拿到录用通知！真替你高兴，接下来准备入职新工作，先确认劳动合同、薪资、社保和试用期安排。", "work", "detail")
+        if re.search(r"下周", clean):
+            return _say(state, "恭喜你找到新工作，真替你高兴！下周入职前先确认劳动合同、薪资、社保和试用期安排。", "work", "detail")
+        return _say(state, "恭喜你找到新工作，真替你高兴！入职前先确认劳动合同、薪资、社保和试用期安排。", "work", "detail")
+
+    if re.search(r"老公|丈夫", clean) and re.search(r"其实|说错了|记错了|不对|不是男朋友|不是男友|是老公|是我老公", clean):
+        state["correction_focus"] = "老公"
+        state["topic"] = "relationship"
+        return _say(state, "明白，是你老公。和老公吵架后，先等双方冷静，再用具体事件表达感受，避免翻旧账。", "relationship", "detail")
+
+    writing_targets = "辞职信|请假条|道歉信|邀请函|感谢信|邮件|报告|演讲稿|读后感|工作总结|自我介绍|婚礼致辞|生日祝福|倡议书|颁奖词"
+    if re.search(writing_targets, clean) and re.search(r"不是|不对|说错了|写错了|记错了|改成|换成|我要的是|我要写", clean):
+        match = re.search(r"(?:要的是|改成|换成|我要写|写的是|其实是|而是|,是)(%s)" % writing_targets, clean)
+        if match:
+            target = match.group(1)
+            state["scenario"] = "writing"
+            state["scenario_detail"] = target
+            state["topic"] = "writing"
+            state["correction_focus"] = "请假条" if target == "请假条" else ""
+            if target == "请假条":
+                return _say(state, "好，改成请假条。请假条要写清请假事由、请假时间、工作交接和领导审批，格式简洁明了。", "writing", "detail")
+            return _say(state, "好，改成%s。写%s先明确写作目的、对象和语气，再按开头、正文、结尾搭结构。" % (target, target), "writing", "detail")
+
+    if re.search(r"茶", clean) and not re.search(r"茶艺|茶叶蛋|奶茶|茶几|茶话会", clean):
+        prefs = _preferences(memory)
+        coffee_liked = any(_pref_is_coffee(item) for item in prefs["likes"])
+        if re.search(r"其实|还是|改喝|更喜欢|不喝咖啡|不喝咖啡了", clean) or (coffee_liked and re.search(r"换成|改成", clean)):
+            before = {"likes": list(prefs["likes"]), "dislikes": list(prefs["dislikes"])}
+            prefs["likes"] = [item for item in prefs["likes"] if not _pref_is_coffee(item)]
+            if "茶" not in prefs["likes"]:
+                prefs["likes"].append("茶")
+            prefs["dislikes"] = [item for item in prefs["dislikes"] if item != "茶"]
+            _remember_change(memory, "preference", before)
+            state["correction_focus"] = "茶"
+            state["topic"] = "food"
+            return _say(state, "好，那就改成喜欢喝茶，之后给你推荐茶饮。", "food", "detail")
+
+    if re.search(r"我想养(?:一只|只|条|个)狗", clean) and not re.search(r"不说|换个话题|先不说|别提|先不聊", clean):
+        state["correction_focus"] = "狗"
+        state["topic"] = "pets"
+        return _say(state, "养狗前要先准备：确认时间、预算和居住条件，准备狗粮、牵引绳、窝和食盆，并了解疫苗、驱虫和附近兽医。", "pets", "detail")
+    if re.search(r"猫", clean) and re.search(r"还是养猫|不养狗|改养猫|换成猫|养猫吧", clean):
+        state["correction_focus"] = "猫"
+        state["topic"] = "pets"
+        return _say(state, "好，那就养猫。养猫前要注意准备猫粮、猫砂、猫砂盆，并了解疫苗、驱虫和附近兽医。", "pets", "detail")
+
+    if re.search(r"爬山|登山", clean) and re.search(r"打算|计划|周末", clean) and not re.search(r"不说|换个话题|先不说|别提|先不聊|下雨|不去", clean):
+        state["correction_focus"] = "爬山"
+        state["topic"] = "travel"
+        return _say(state, "周末去爬山是个不错的计划：先看天气和路线，准备登山鞋、饮水和雨具，量力而行。", "travel", "detail")
+    if re.search(r"下雨", clean) and re.search(r"不去|改室内|改到室内|在家", clean):
+        state["correction_focus"] = "室内" if re.search(r"室内", clean) else "在家"
+        state["topic"] = "life"
+        if re.search(r"室内", clean):
+            return _say(state, "好，如果下雨就改成室内活动，在家看电影、做饭、看书或做运动。", "life", "detail")
+        return _say(state, "好，如果下雨就不去爬山了，改成在家活动，比如看电影、做饭、看书或做点运动。", "life", "detail")
+
+    if re.search(r"台式机", clean) and re.search(r"不是|不对|说错了|记错了|改成|换成|要的是", clean):
+        state["correction_focus"] = "台式机"
+        state["scenario"] = "shopping"
+        state["scenario_detail"] = "台式机"
+        state["topic"] = "tech"
+        return _say(state, "好，改成台式机。台式机要关注主机配置、显示器、预算和用途，按需求选处理器、内存和硬盘。", "tech", "detail")
     return None
 
 
@@ -7639,6 +7826,9 @@ def _base_respond(text, memory):
     slot = _slot_reply(clean, memory, state)
     if slot:
         return slot
+    correction = _correction_reply(clean, memory, state)
+    if correction:
+        return correction
     direct_followup = _direct_fact_followup(clean, memory, state)
     if direct_followup:
         return direct_followup
@@ -7750,14 +7940,15 @@ def _base_respond(text, memory):
     if repair:
         return repair
 
+    personal = _personal_recall(clean, memory)
+    if personal:
+        return _say(state, personal)
+
     if re.search(r"没听懂|不明白|什么意思|再说一遍|简单说", clean):
         if state.get("last_bot"):
             return _say(state, "简单说：先找出最困扰你的一件事，再决定下一步。你想先从哪件事开始？")
         return _say(state, "你可以换一种说法，或给我一个具体例子。")
 
-    personal = _personal_recall(clean, memory)
-    if personal:
-        return _say(state, personal)
     bot = _bot_answer(clean)
     if bot:
         return _say(state, bot)
