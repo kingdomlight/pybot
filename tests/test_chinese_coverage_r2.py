@@ -1,6 +1,7 @@
 import ast
 import glob
 import os
+import re
 import sys
 import unittest
 
@@ -540,6 +541,92 @@ R2_SCENARIOS = {
 
 R2_QUESTIONS = tuple(question for items in R2_SCENARIOS.values() for question in items)
 
+BATCH1_QUESTIONS = {
+    "法律权益": (
+        "二手房买到凶宅能退房吗",
+        "开发商延期交房怎么索赔",
+        "婚前买房婚后共同还贷怎么分",
+        "离婚时彩礼要返还吗",
+        "离婚协议签了还能反悔吗",
+        "遗产继承有遗嘱还要公证吗",
+        "继子女有继承权吗",
+        "借钱没有借条能要回来吗",
+        "微信转账记录能当借款证据吗",
+        "担保人需要承担什么责任",
+        "公司不签劳动合同怎么办",
+        "公司不给交社保怎么维权",
+        "竞业协议签了能不去吗",
+        "上班路上出车祸算工伤吗",
+        "被同事打伤公司要负责吗",
+        "网购商品与描述不符怎么退一赔三",
+        "直播间买到假货怎么维权",
+        "美容院办卡后效果不好能退吗",
+        "婚庆公司违约怎么索赔",
+        "跟团游被导游辱骂怎么投诉",
+        "医美失败怎么维权",
+        "整形医院虚假宣传怎么办",
+        "物业断水断电催费合法吗",
+        "小区电梯广告收益归谁",
+        "业主能换掉物业公司吗",
+        "买到过期食品怎么索赔",
+        "外卖吃出异物怎么维权",
+        "被人造谣诽谤怎么维权",
+        "网上被人肉搜索怎么办",
+        "写小说被抄袭怎么维权",
+    ),
+    "教育升学": (
+        "孩子幼升小要准备什么材料",
+        "小升初摇号没摇上怎么办",
+        "中考体育怎么拿满分",
+        "高考选专业还是选学校",
+        "大学转专业难吗",
+        "辅修和双学位有什么区别",
+        "保研夏令营怎么申请",
+        "国际学校学费一般多少",
+        "成人高考和自考区别",
+        "专升本怎么报名",
+        "在职研究生值得读吗",
+        "非全日制研究生认可度高吗",
+        "博士延毕怎么办",
+        "研究生和导师关系不好怎么办",
+        "论文被拒稿怎么修改",
+        "学术会议怎么投稿",
+        "校招和社招有什么区别",
+        "师范生就业前景怎么样",
+        "计算机二级考哪个科目",
+        "兴趣班怎么选不半途而废",
+        "孩子练字多久见效",
+        "孩子学编程从几岁开始",
+        "大学生生活费一个月多少合适",
+    ),
+    "科技互联网": (
+        "微信语音没有声音怎么办",
+        "携号转网怎么办理",
+        "宽带续费怎么选套餐",
+        "扫描件怎么转成可编辑文字",
+        "表格软件公式总是报错",
+        "文档排版页码怎么从第二页开始",
+        "演示文稿怎么设置自动播放",
+        "邮箱附件太大发不出去",
+        "浏览器主页被篡改怎么恢复",
+        "浏览器总是弹出赌博广告怎么办",
+        "怎么识别钓鱼网站",
+        "扫地机器人总是卡住怎么办",
+        "家用摄像头怎么防止被黑",
+        "电子身份证怎么申领",
+        "电子发票怎么查验真伪",
+        "网上挂号怎么绑定医保卡",
+        "政务软件怎么实名认证",
+        "数字人民币怎么开通",
+    ),
+}
+
+LEGAL_OFFICIAL = re.compile(
+    r"律师|劳动监察|劳动仲裁|12315|12345|12366|人社|法院|公安|市场监管|住建|文旅|卫健|网信|消协|社保经办|报警|平台官方|公证"
+)
+LEGAL_BOUNDARY = re.compile(r"为准|咨询律师|由法院认定|由监管部门|以证据为准|以合同|以当地|以调查认定|以认定结论")
+LEGAL_PROMISE = re.compile(r"保证胜诉|包赢|一定能赢|百分百|必然胜诉")
+
 FALLBACK_MARKERS = coverage.FALLBACK_MARKERS
 is_fallback = coverage.is_fallback
 english_leaks = coverage.english_leaks
@@ -635,9 +722,129 @@ class ChineseCoverageR2Audit(unittest.TestCase):
         self.assertEqual(primary["total"], 500)
         self.assertGreaterEqual(primary["coverage"], 0.0)
         self.assertLessEqual(primary["coverage"], 100.0)
+        self.assertEqual(primary["english_leaks"], 0)
         for category, item in result["categories"].items():
             with self.subTest(category=category):
                 self.assertEqual(item["total"], 50)
+
+
+class ChineseCoverageR2Batch1(unittest.TestCase):
+    def test_batch1_question_set_matches_baseline(self):
+        self.assertEqual(
+            {category: len(questions) for category, questions in BATCH1_QUESTIONS.items()},
+            {"法律权益": 30, "教育升学": 23, "科技互联网": 18},
+        )
+        for category, questions in BATCH1_QUESTIONS.items():
+            self.assertTrue(set(questions) <= set(R2_SCENARIOS[category]), category)
+
+    def test_batch1_questions_are_covered_without_english_leaks(self):
+        for category, questions in BATCH1_QUESTIONS.items():
+            for question in questions:
+                with self.subTest(category=category, question=question):
+                    reply = runtime.turn(question, {})["reply"]
+                    self.assertFalse(is_fallback(reply), reply)
+                    self.assertEqual(english_leaks(reply), [], reply)
+                    self.assertRegex(reply, r"[\u4e00-\u9fff]")
+
+    def test_batch1_categories_have_no_fallback(self):
+        result = evaluate_all()
+        for category in BATCH1_QUESTIONS:
+            item = result["categories"][category]
+            with self.subTest(category=category):
+                self.assertEqual(item["fallback_items"], [])
+                self.assertEqual(item["english_leaks"], 0)
+                self.assertAlmostEqual(item["coverage"], 100.0)
+
+    def test_batch1_fixes_official_app_english_leak(self):
+        reply = runtime.turn("手机收到陌生链接能点吗", {})["reply"]
+        self.assertIn("官方应用", reply)
+        self.assertNotRegex(reply, r"(?i)app")
+        self.assertEqual(english_leaks(reply), [])
+
+    def test_batch1_legal_replies_give_official_channels_and_boundaries(self):
+        for question in BATCH1_QUESTIONS["法律权益"]:
+            with self.subTest(question=question):
+                reply = runtime.turn(question, {})["reply"]
+                self.assertRegex(reply, LEGAL_OFFICIAL)
+                self.assertRegex(reply, LEGAL_BOUNDARY)
+                self.assertNotRegex(reply, LEGAL_PROMISE)
+        expectations = {
+            "二手房买到凶宅能退房吗": ("隐瞒", "住建", "律师"),
+            "公司不签劳动合同怎么办": ("双倍工资", "劳动监察", "劳动仲裁"),
+            "公司不给交社保怎么维权": ("社保经办", "劳动监察", "补缴"),
+            "网购商品与描述不符怎么退一赔三": ("12315", "市场监管", "欺诈"),
+            "上班路上出车祸算工伤吗": ("非本人主要责任", "工伤认定", "人社"),
+            "被人造谣诽谤怎么维权": ("截图", "平台", "公安"),
+            "网上被人肉搜索怎么办": ("平台", "报警", "网信"),
+            "写小说被抄袭怎么维权": ("原稿", "平台", "法院"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
+
+    def test_batch1_education_replies_give_concrete_methods(self):
+        expectations = {
+            "孩子幼升小要准备什么材料": ("招生简章", "户口簿", "教育部门"),
+            "小升初摇号没摇上怎么办": ("补录", "统筹", "官方"),
+            "中考体育怎么拿满分": ("评分标准", "训练计划", "缓考"),
+            "高考选专业还是选学校": ("位次", "冲稳保", "招生章程"),
+            "大学转专业难吗": ("绩点", "教务处", "辅修"),
+            "辅修和双学位有什么区别": ("辅修证书", "第二学士学位", "教务处"),
+            "保研夏令营怎么申请": ("成绩排名", "推荐信", "官方"),
+            "国际学校学费一般多少": ("招生办", "收费明细", "官方"),
+            "成人高考和自考区别": ("入学考试", "自考", "教育考试院"),
+            "专升本怎么报名": ("教育考试院", "应届", "官方"),
+            "在职研究生值得读吗": ("非全日制", "同等学力", "招生简章"),
+            "非全日制研究生认可度高吗": ("学位证", "学习方式", "招生简章"),
+            "博士延毕怎么办": ("导师", "延期毕业", "学院"),
+            "研究生和导师关系不好怎么办": ("沟通", "更换导师", "学院"),
+            "论文被拒稿怎么修改": ("审稿意见", "回复信", "一稿多投"),
+            "学术会议怎么投稿": ("征稿", "截稿", "官方"),
+            "校招和社招有什么区别": ("应届", "工作经验", "招聘公告"),
+            "师范生就业前景怎么样": ("教师资格证", "普通话", "招聘"),
+            "计算机二级考哪个科目": ("考试大纲", "办公", "教育考试院"),
+            "兴趣班怎么选不半途而废": ("试听", "固定时段", "阶段性目标"),
+            "孩子练字多久见效": ("坐姿", "字帖", "三到六个月"),
+            "孩子学编程从几岁开始": ("图形化", "六到八岁", "兴趣"),
+            "大学生生活费一个月多少合适": ("记账", "必要支出", "应急"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
+
+    def test_batch1_tech_replies_give_steps_and_safety(self):
+        expectations = {
+            "微信语音没有声音怎么办": ("音量", "重启", "官方客服"),
+            "携号转网怎么办理": ("授权码", "营业厅", "官方"),
+            "宽带续费怎么选套餐": ("合约", "速率", "官方"),
+            "扫描件怎么转成可编辑文字": ("文字识别", "校对", "敏感"),
+            "表格软件公式总是报错": ("括号", "单元格", "官方帮助"),
+            "文档排版页码怎么从第二页开始": ("分节符", "页脚", "页码"),
+            "演示文稿怎么设置自动播放": ("幻灯片放映", "自动换片", "试放"),
+            "邮箱附件太大发不出去": ("压缩", "网盘", "加密"),
+            "浏览器主页被篡改怎么恢复": ("设置", "扩展", "重置"),
+            "浏览器总是弹出赌博广告怎么办": ("扩展", "重置", "举报"),
+            "怎么识别钓鱼网站": ("网址", "验证码", "官方"),
+            "扫地机器人总是卡住怎么办": ("滚刷", "虚拟墙", "售后"),
+            "家用摄像头怎么防止被黑": ("默认密码", "双重验证", "固件"),
+            "电子身份证怎么申领": ("实名", "人脸识别", "官方"),
+            "电子发票怎么查验真伪": ("查验平台", "12366", "二维码"),
+            "网上挂号怎么绑定医保卡": ("实名认证", "医保电子凭证", "官方"),
+            "政务软件怎么实名认证": ("人脸识别", "官方", "身份证"),
+            "数字人民币怎么开通": ("官方应用", "钱包", "验证码"),
+        }
+        for question, keywords in expectations.items():
+            reply = runtime.turn(question, {})["reply"]
+            for keyword in keywords:
+                with self.subTest(question=question, keyword=keyword):
+                    self.assertIn(keyword, reply)
+        for question in ("演示文稿怎么设置自动播放", "计算机二级考哪个科目"):
+            with self.subTest(question=question):
+                self.assertNotRegex(runtime.turn(question, {})["reply"], r"(?i)ppt")
 
 
 if __name__ == "__main__":
